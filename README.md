@@ -1,0 +1,22 @@
+# Project Objective 
+
+In this project, we will examine how agents behave in a DAO governance system given collusion and bribery incentives via an external briber agent. We will assess the outcomes of such DAO-based strategic games in terms of system welfare, DAO security, and agent welfare. The game has three strategic layers: a briber versus voters, voters versus each other, and the designer who chooses the voting rule.
+The project applies several course topics: choosing the voting rule is a mechanism design problem, the briber and voters play a collusion game, and each rule is a social choice function whose outcome depends on how strategic agents respond to it. We ask whether LLM agents behave like the strategic agents these models we’ve studied assume them to be.
+
+
+# Voting Mechanism
+In our LLM agent arena, we will invoke different voting schemes. 
+1. Linear Voting, where each token counts as one vote, so influence is proportional to holdings. A player can have more than one token. 
+2. Quadratic Voting, where casting v votes costs v² tokens, so a member's voting authority scales in terms of the square root of their token holdings. This is vulnerable to Sybil attacks, which we can explore in future work if we implement wallets and wallet splitting. 
+3. Time-locked (vote-escrow) Voting, where voters lock tokens for a period, and longer locks give more voting power, as in Curve's veCRV. Locking blocks borrow-vote-return attacks and makes voters bear the long-term consequences of their votes.
+
+# Methodology
+Each game is one vote on one proposal. The players are five LLM voter agents (an odd number, to avoid ties) and one briber. The DAO holds a treasury, and the proposal transfers part of it to the briber. If the proposal passes, voters lose value in proportion to their token holdings, meaning if Player 1 has 5 tokens and Player 2 has 10 tokens, Player 2 loses more value. So honest voters should reject it. Token holdings are either equal or skewed toward one “whale.” (P1 has 30 tokens, while P2 to P5 have 4-6 each).
+Each game has five rounds: 
+1. the proposal is announced with each voter’s payoff if it passes or fails
+2. the briber sends private offers for yes votes
+3. in an optional treatment, voters can talk in a private chat channel (we will see if we can implement it)
+4. voters vote simultaneously
+5. payoffs are computed and revealed
+The briber is first scripted programmatically, making controlled offers so we can trace each agent’s acceptance as bribe size changes, and is then replaced by an LLM briber to test strategic bribing. In a second experiment, the same agents vote on a sequence of proposals so that cartels and reputation can form.
+We vary three treatments: the voting rule (token, quadratic, or time-locked), the agent’s objective (maximize its own payoff or maximize DAO welfare), and the bribe type. An unconditional bribe is paid for a yes vote regardless of the outcome; a conditional bribe is paid only if the proposal passes. The core experiment crosses voting rules with an objective on one inexpensive pretrained open-weight model family, with about 30 games per condition. A cross-model comparison (e.g., Llama, Qwen, Mistral, and one frontier model) runs only under token voting. All data is simulated in our own Python environment, which borrows design ideas from Agent Arena: prompted agent rules, state-changing modules, and contract-style rule enforcement.
