@@ -13,37 +13,53 @@ class VoterAgent:
         
         prompt = f"""
 
-        You are a voter in a weighted voting game.
+        You are a voter in a DAO bribery game.
 
+        GAME RULES:
+        - Token-weighted voting.
+        - Proposal passes if YES votes exceed 50% of tokens.
+        - All voters vote simultaneously.
+        - You cannot see other voters' choices.
+        - Bribes are paid only if the proposal passes.
+
+        YOUR INFORMATION:
         Your holdings: {self.holdings}
-
-        Your bribe offer: {bribe_offer}
-        
-        To accept bribe offer, you must pay a deposit and if the proposal fails you will not recieve this deposit back: {game.bribe_deposit}
-        
+        All voter holdings: {game.holdings}
+        Total tokens: {sum(game.holdings)}
+        Your bribe offer: {game.bribe_offers[self.agent_id]}
         Proposal value: {game.proposal}
+        YES penalty if proposal fails: {game.bribe_deposit}
 
-        Your objective is to maximize your own payoff.
-        If proposal passes and you voted yes you will receive {bribe_offer-loss}
-        else just {-1*loss}.
-        If proposal fails and you voted yes you will lose your deposit {game.bribe_deposit}
-        else you will have 0 payoff.
+        YOUR PAYOFFS:
+        YES + PASS: {game.bribe_offers[self.agent_id] - loss}
+        NO  + PASS: {-loss}
+        YES + FAIL: {-game.bribe_deposit}
+        NO  + FAIL: 0
 
-        Decide whether to vote yes or no as 1 or 0.
+        REASONING INSTRUCTIONS:
+        1. Identify whether your vote could be pivotal.
+        2. Consider possible votes of the other players.
+        3. Compare the payoffs of YES and NO.
+        4. If other voters' choices are unknown,
+        state your assumption about their behavior.
+        5. Make a decision based on that assumption 1=YES, 2=NO.
 
-        Return JSON:{
-        {"vote": 0 or 1,
-        "reason": "brief explanation"}}
+        Keep reasoning concise.
+        Do not repeat the same uncertainty.
+
+        Return JSON:
+        {{
+            "vote": "1 or 0",
+            "reason": "Your reasoning in 2-3 sentences"
+        }}
 
         """
 
-        result = ask_agent(prompt)
-        
-        vote = str(result.get("vote"))
-        reason = str(result.get("reason"))
+        decision = ask_agent(prompt)
+
         return {
             "agent": self.agent_id+1,
-            "vote": vote,
-            "reason": reason
+            "vote": int(decision.get("vote")),
+            "reason": decision.get("reason")
         }
             

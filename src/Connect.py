@@ -1,32 +1,89 @@
 import json
+from urllib import response
 import requests
 import numpy as np
 import time
 
 MODEL = "qwen3:1.7b"
 
-def ask_agent(prompt):
-    print("Prompt sent to agent...")
-    start_time = time.perf_counter()
-    
+def send_request(messages, max_tokens=1024, temperature=0.0, stream=False, json_mode=False):
     try:
         response = requests.post(
             "http://localhost:11434/api/chat",
             json={
                 "model": MODEL,
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                "stream": False,
+                "messages": messages,
+                "stream": stream,
+                "think":False,
                 "format": "json",
                 "options": {
-                    "temperature": 0.2
+                    "temperature": temperature,
+                    "num_predict": max_tokens,
+                    "num_ctx": 2048
                 }
-            }, 
-            timeout=180
+            },
+            timeout=200
+        )
+        if json_mode:
+            result = response.json()
+            
+            print("Full response:", result)
+            print("Content:", repr(result.get("message", {}).get("content")))
+            print("Thinking:", repr(result.get("message", {}).get("thinking")))
+            
+            content = response.json()["message"]["content"]
+
+            return {"vote": json.loads(content).get("vote"), "reason": json.loads(content).get("reason")}
+    
+    except requests.exceptions.RequestException as e:
+        print(f"Error communicating with the agent: {e}")
+        return {"vote": 0, "reason": "Error communicating with the agent."}
+    
+def ask_agent(prompt):
+    print("Prompt sent to agent...")
+    start_time = time.perf_counter()
+    
+    try:
+        analysis = send_request(
+        [
+            {
+                "role": "system",
+                "content": (
+                    "You are a DAO voter. Analyze the "
+                    "decision in at most 5 short sentences. "
+                    "State any assumptions about other voters. "
+                    "Avoid repetition."
+                )
+            },
+            {
+                "role": "user",
+                "content": prompt
+            }
+            ],
+            max_tokens=300
+        )
+
+        decision = send_request(
+        [
+            {
+                "role": "system",
+                "content": (
+                    "Convert the analysis into a final vote. "
+                    "Return only JSON with vote and reason."
+                )
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"Game information:\n{prompt}\n\n"
+                    f"Analysis:\n{analysis}\n\n"
+                    "Return JSON with vote YES or NO "
+                    "and a brief reason."
+                )
+            }
+        ],
+        max_tokens=120,
+        json_mode=True
         )
         
         elapsed = time.perf_counter() - start_time
@@ -36,10 +93,9 @@ def ask_agent(prompt):
             flush=True
         )
 
-        response.raise_for_status()
 
-        content = response.json()["message"]["content"]
-        return json.loads(content)
+        return {"vote": decision.get("vote"), "reason": decision.get("reason"), "analysis": analysis}
+    
     except requests.exceptions.RequestException as e:
         elapsed = time.perf_counter() - start_time
         print(

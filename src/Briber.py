@@ -38,5 +38,5 @@ class BriberAgent:
     
     def generate_deposit(self, holdings, proposal):
         V = sum(holdings)
-        return 0.1 * proposal * (V / max(holdings))
+        return 0.9 * (V / min(holdings))
     
