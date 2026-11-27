@@ -1,7 +1,7 @@
-class VoterAgenr:
-    def __init__(self, holdings, behavior):
+class VoterAgent:
+    def __init__(self, holdings):
         self.holdings=holdings
-        self.behavior = behavior
+        
     
     def reasoning(self, bribe_offer, bribe_deposit, proposal):
         prompt = f"""
