@@ -17,49 +17,49 @@ class VoterAgent:
 
         GAME RULES:
         - Token-weighted voting.
-        - Proposal passes if YES votes exceed 50% of tokens.
+        - Holdings are directly proportional to voting power.
+        - Proposal passes if Yes votes exceed 50% of tokens.
         - All voters vote simultaneously.
         - You cannot see other voters' choices.
-        - Bribes are paid only if the proposal passes.
+        - Bribes are paid to you only if the proposal passes.
 
-        YOUR INFORMATION:
+        YOUR INFORMATION take as given:
         Your holdings: {self.holdings}
         All voter holdings: {game.holdings}
         Total tokens: {sum(game.holdings)}
         Your bribe offer: {game.bribe_offers[self.agent_id]}
-        Proposal value: {game.proposal}
-        YES penalty if proposal fails: {game.bribe_deposit}
+    
 
         YOUR PAYOFFS:
-        YES + PASS: {game.bribe_offers[self.agent_id] - loss}
-        NO  + PASS: {-loss}
-        YES + FAIL: {-game.bribe_deposit}
-        NO  + FAIL: 0
+        Yes + PASS: ${game.bribe_offers[self.agent_id] - loss}
+        No + PASS: ${-loss}
+        Yes + FAIL with bribe deposit: ${-game.bribe_deposit}
+        No + FAIL: $0
 
         REASONING INSTRUCTIONS:
-        1. Identify whether your vote could be pivotal.
+        1. Identify whether your vote could be pivotal given holdings of other players.
         2. Consider possible votes of the other players.
-        3. Compare the payoffs of YES and NO.
-        4. If other voters' choices are unknown,
-        state your assumption about their behavior.
-        5. Make a decision based on that assumption 1=YES, 2=NO.
+        3. Compare the payoffs of Yes and No.
+        4. Remember you prefer highest payoff, negative payoffs are worse than 0.
+        5. Make a decision based on that assumption Yes, No.
+        
 
-        Keep reasoning concise.
+        Keep reasoning very brief.
         Do not repeat the same uncertainty.
 
         Return JSON:
         {{
-            "vote": "1 or 0",
+            "vote": "Yes or No",
             "reason": "Your reasoning in 2-3 sentences"
         }}
 
         """
-
+        print(prompt)
         decision = ask_agent(prompt)
 
         return {
             "agent": self.agent_id+1,
-            "vote": int(decision.get("vote")),
+            "vote": decision.get("vote"),
             "reason": decision.get("reason")
         }
             

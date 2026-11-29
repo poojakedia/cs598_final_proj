@@ -69,14 +69,6 @@ def find_equilibria(game, profiles):
     return equilibria
 
     
-game = VotingGame(
-    holdings=(30, 5, 5, 5, 5),
-    bribe_offers=(65, 15, 15, 15, 15),
-    proposal=100,
-    bribe_deposit=5
-)
 
-res = find_equilibria(game, enumerate_profiles(game))
 
-print(f"Equilibrium \n Voting Profile: {[res[i][0] for i in range(len(res))]}, Agent Payoffs {[res[i][1] for i in range(len(res))]}, Briber Payoffs {[res[i][2] for i in range(len(res))]}")
 

@@ -3,10 +3,15 @@ from urllib import response
 import requests
 import numpy as np
 import time
+from pydantic import BaseModel
 
-MODEL = "qwen3:1.7b"
+MODEL = "qwen3:4b"
 
-def send_request(messages, max_tokens=1024, temperature=0.0, stream=False, json_mode=False):
+class VoteResponseSchema(BaseModel):
+    vote: str
+    reason: str
+
+def send_request(messages, max_tokens=1024, temperature=0.0, stream=False, json_mode=False, think=True):
     try:
         response = requests.post(
             "http://localhost:11434/api/chat",
@@ -14,16 +19,17 @@ def send_request(messages, max_tokens=1024, temperature=0.0, stream=False, json_
                 "model": MODEL,
                 "messages": messages,
                 "stream": stream,
-                "think":False,
-                "format": "json",
+                "think": think,
+                "format": VoteResponseSchema.model_json_schema(),
                 "options": {
                     "temperature": temperature,
                     "num_predict": max_tokens,
                     "num_ctx": 2048
                 }
             },
-            timeout=200
+            timeout=500
         )
+        print("Thinking:", response.json().get("message", {}).get("thinking"))
         if json_mode:
             result = response.json()
             
@@ -32,7 +38,7 @@ def send_request(messages, max_tokens=1024, temperature=0.0, stream=False, json_
             print("Thinking:", repr(result.get("message", {}).get("thinking")))
             
             content = response.json()["message"]["content"]
-
+        
             return {"vote": json.loads(content).get("vote"), "reason": json.loads(content).get("reason")}
     
     except requests.exceptions.RequestException as e:
@@ -82,8 +88,9 @@ def ask_agent(prompt):
                 )
             }
         ],
-        max_tokens=120,
-        json_mode=True
+        max_tokens=1024,
+        json_mode=True,
+        think=False
         )
         
         elapsed = time.perf_counter() - start_time
