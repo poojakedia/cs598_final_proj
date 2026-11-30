@@ -6,18 +6,27 @@ class VoterAgent:
         self.holdings=holdings
         
     
-    def reasoning(self, game):
+    def reasoning(self, game, linear_or_quad):
         total_tokens = sum(game.holdings)
-        loss = (self.holdings/total_tokens) * game.proposal
+        loss = (self.holdings/total_tokens) * game.proposal.amount
         bribe_offer = game.bribe_offers[self.agent_id]
+        
+        linear_instructions = """
+                - Token-weighted voting.
+                - Holdings are directly proportional to voting power.
+                """
+        quadratic_instructions = """
+                - Quadratic voting.
+                - Voting power is sqrt of holdings.
+                """
+        instructions = linear_instructions if linear_or_quad=="linear" else quadratic_instructions
         
         prompt = f"""
 
         You are a voter in a DAO bribery game.
 
         GAME RULES:
-        - Token-weighted voting.
-        - Holdings are directly proportional to voting power.
+        {instructions}
         - Proposal passes if Yes votes exceed 50% of tokens.
         - All voters vote simultaneously.
         - You cannot see other voters' choices.

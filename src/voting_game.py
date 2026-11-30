@@ -30,11 +30,11 @@ def payoff_eval(game, voting_profile):
     for i in range(len(game.holdings)):
         if proposal_outcome: #passed
             #a = voting_profile
-            agent_payoffs.append(voting_profile[i]*offers[i]-game.proposal*(game.holdings[i]/V))
+            agent_payoffs.append(voting_profile[i]*offers[i]-game.proposal.amount*(game.holdings[i]/V))
         else:
             agent_payoffs.append(-1*voting_profile[i]*game.bribe_deposit)
 
-    briber_payoff = proposal_outcome*(game.proposal-sum([a*b for a,b in zip(offers, voting_profile)]))+(1-proposal_outcome)*(game.bribe_deposit)
+    briber_payoff = proposal_outcome*(game.proposal.amount-sum([a*b for a,b in zip(offers, voting_profile)]))+(1-proposal_outcome)*(game.bribe_deposit)
     
     return voting_profile,agent_payoffs,briber_payoff
 

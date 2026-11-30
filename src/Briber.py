@@ -2,14 +2,15 @@ class BriberAgent:
     def __init__(self, mode="simple", budget=None):
         self.mode=mode
         self.budget =budget
+        self.holdings = 0
     def generate_offers(self,holdings, proposal):
         V = sum(holdings)
         
         if self.mode == "simple":
             #offer all same
-            return [proposal/10]*len(holdings)
+            return [proposal.amount/len(holdings)*1.2]*len(holdings)
         elif self.mode== "aggressive":
-            return [1.25*(h/V)*proposal for h in holdings]
+            return [1.2*(h/V)*proposal.amount for h in holdings]
         elif self.mode == "targeted":
             #concentrate offer on whale
             offers = [0.0] * len(holdings)
@@ -26,7 +27,7 @@ class BriberAgent:
                     break
 
                 offers[i] = (
-                    1.1 * holdings[i] / V * proposal
+                    1.2 * holdings[i] / V * proposal
                 )
                 voting_power += holdings[i]
         if self.budget is not None:
