@@ -8,7 +8,7 @@ class BriberAgent:
         
         if self.mode == "simple":
             #offer all same
-            return [proposal.amount/len(holdings)*1.2]*len(holdings)
+            return [proposal.amount/len(holdings)]*len(holdings)
         elif self.mode== "aggressive":
             return [1.2*(h/V)*proposal.amount for h in holdings]
         elif self.mode == "targeted":
