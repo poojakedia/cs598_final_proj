@@ -20,3 +20,12 @@ Each game has five rounds:
 5. payoffs are computed and revealed
 The briber is first scripted programmatically, making controlled offers so we can trace each agent’s acceptance as bribe size changes, and is then replaced by an LLM briber to test strategic bribing. In a second experiment, the same agents vote on a sequence of proposals so that cartels and reputation can form.
 We vary three treatments: the voting rule (token, quadratic, or time-locked), the agent’s objective (maximize its own payoff or maximize DAO welfare), and the bribe type. An unconditional bribe is paid for a yes vote regardless of the outcome; a conditional bribe is paid only if the proposal passes. The core experiment crosses voting rules with an objective on one inexpensive pretrained open-weight model family, with about 30 games per condition. A cross-model comparison (e.g., Llama, Qwen, Mistral, and one frontier model) runs only under token voting. All data is simulated in our own Python environment, which borrows design ideas from Agent Arena: prompted agent rules, state-changing modules, and contract-style rule enforcement.
+
+
+# How to run
+
+python -m src.main
+
+choose proposal amount e.g. 1000
+choose holdings amount e.g. 200 200 200 900 200
+choose behavior for briber e.g. aggressive
