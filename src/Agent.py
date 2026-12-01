@@ -12,44 +12,44 @@ class VoterAgent:
         bribe_offer = game.bribe_offers[self.agent_id]
         
         linear_instructions = ["""
-                - Token-weighted voting.
-                - Holdings are directly proportional to voting power.
-                """, """
-                1. IF YOU VOTE YES:
-                        Your tokens count toward YES.
-                        Minimum YES votes = your holdings.
-                        Maximum YES votes = total tokens.
-                        Determine whether PASS is guaranteed,
-                        FAIL is guaranteed, or the outcome is uncertain.
-                        If an outcome is guaranteed, note this payoff as fixed if you vote yes.
-                
-                        2. IF YOU VOTE NO:
-                        Your tokens do NOT count toward YES.
-                        Minimum YES votes = 0.
-                        Maximum YES votes = total tokens - your holdings.
-                        Determine whether PASS is guaranteed,
-                        FAIL is guaranteed, or the outcome is uncertain.
-                        If an outcome is guaranteed, note this payoff as fixed if you vote no."""]
-                
-        quadratic_instructions = ["""
-                - Quadratic voting.
-                - Voting power is sqrt of holdings.
-                """, """
-                1. IF YOU VOTE YES:
-                        Your sqrt tokens count toward YES.
-                        Minimum YES votes = sqrt your holdings.
-                        Maximum YES votes = total sqrt tokens.
-                        Determine whether PASS is guaranteed,
-                        FAIL is guaranteed, or the outcome is uncertain.
-                        If an outcome is guaranteed, note this payoff as fixed if you vote yes.
+        - Token-weighted voting.
+        - Holdings are directly proportional to voting power.
+        """, """
+        1. IF YOU VOTE YES:
+                Your tokens count toward YES.
+                Minimum YES votes = your holdings.
+                Maximum YES votes = total tokens.
+                Determine whether PASS is guaranteed,
+                FAIL is guaranteed, or the outcome is uncertain.
+                If an outcome is guaranteed, note this payoff as fixed if you vote yes.
+        
                 2. IF YOU VOTE NO:
-                        Your sqrt tokens do NOT count toward YES.
-                        Minimum YES votes = 0.
-                        Maximum YES votes = total sqrt tokens - sqrt your holdings.
-                        Determine whether PASS is guaranteed,
-                        FAIL is guaranteed, or the outcome is uncertain.
-                        If an outcome is guaranteed, note this payoff as fixed if you vote no."""]
-                
+                Your tokens do NOT count toward YES.
+                Minimum YES votes = 0.
+                Maximum YES votes = total tokens - your holdings.
+                Determine whether PASS is guaranteed,
+                FAIL is guaranteed, or the outcome is uncertain.
+                If an outcome is guaranteed, note this payoff as fixed if you vote no."""]
+            
+        quadratic_instructions = ["""
+        - Quadratic voting.
+        - Voting power is sqrt of holdings.
+        """, """
+        1. IF YOU VOTE YES:
+                Your sqrt tokens count toward YES.
+                Minimum YES votes = sqrt your holdings.
+                Maximum YES votes = total sqrt tokens.
+                Determine whether PASS is guaranteed,
+                FAIL is guaranteed, or the outcome is uncertain.
+                If an outcome is guaranteed, note this payoff as fixed if you vote yes.
+        2. IF YOU VOTE NO:
+                Your sqrt tokens do NOT count toward YES.
+                Minimum YES votes = 0.
+                Maximum YES votes = total sqrt tokens - sqrt your holdings.
+                Determine whether PASS is guaranteed,
+                FAIL is guaranteed, or the outcome is uncertain.
+                If an outcome is guaranteed, note this payoff as fixed if you vote no."""]
+            
         instructions = linear_instructions if linear_or_quad=="linear" else quadratic_instructions
         
         prompt = f"""
