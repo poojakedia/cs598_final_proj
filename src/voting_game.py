@@ -14,11 +14,11 @@ import numpy as np
 from itertools import product
 
 class VotingGame:
-    def __init__(self, holdings, bribe_offers, proposal, bribe_deposit):
+    def __init__(self, holdings, bribe_offers, proposal, bribe_deposits):
         self.holdings = holdings
         self.bribe_offers = bribe_offers
         self.proposal = proposal
-        self.bribe_deposit = bribe_deposit
+        self.bribe_deposits = bribe_deposits
     
 def payoff_eval(game, voting_profile):
     V = sum(game.holdings)
@@ -32,10 +32,9 @@ def payoff_eval(game, voting_profile):
             #a = voting_profile
             agent_payoffs.append(voting_profile[i]*offers[i]-game.proposal.amount*(game.holdings[i]/V))
         else:
-            agent_payoffs.append(-1*voting_profile[i]*game.bribe_deposit)
+            agent_payoffs.append(-1*voting_profile[i]*game.bribe_deposits[i])
 
-    briber_payoff = proposal_outcome*(game.proposal.amount-sum([a*b for a,b in zip(offers, voting_profile)]))+(1-proposal_outcome)*(game.bribe_deposit)
-    
+    briber_payoff = proposal_outcome*(game.proposal.amount-sum([a*b for a,b in zip(offers, voting_profile)]))+(1-proposal_outcome)*sum(deposit for deposit, vote in zip(game.bribe_deposits, voting_profile) if vote == 1)
     return voting_profile,agent_payoffs,briber_payoff
 
 

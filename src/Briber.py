@@ -27,7 +27,7 @@ class BriberAgent:
                     break
 
                 offers[i] = (
-                    1.2 * holdings[i] / V * proposal
+                    1.2 * holdings[i] / V * proposal.amount
                 )
                 voting_power += holdings[i]
         if self.budget is not None:
@@ -37,7 +37,11 @@ class BriberAgent:
         
         return offers
     
-    def generate_deposit(self, holdings, proposal):
-        V = sum(holdings)
-        return 0.9 * (V / min(holdings))
+    #if bribe offer is 0 for an agent they should not have a deposit
+    def generate_deposit(self, holdings, bribe_offers, setting = True):
+        if setting:
+            V = sum(holdings)
+            
+            return [0.9 * (V / min(holdings)) if bribe_offers[ai] > 0 else 0 for ai in range(len(holdings)) ]
+        return [0 for _ in holdings]
     

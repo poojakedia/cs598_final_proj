@@ -5,7 +5,7 @@ import numpy as np
 import time
 from pydantic import BaseModel
 
-MODEL = "qwen3:4b"
+MODEL = "qwen3.5:9b"
 
 class VoteResponseSchema(BaseModel):
     vote: str
@@ -24,7 +24,7 @@ def send_request(messages, max_tokens=1024, temperature=0.0, stream=False, json_
                 "options": {
                     "temperature": temperature,
                     "num_predict": max_tokens,
-                    "num_ctx": 2048
+                    "num_ctx": 4096
                 }
             },
             timeout=500
@@ -40,6 +40,7 @@ def send_request(messages, max_tokens=1024, temperature=0.0, stream=False, json_
             content = response.json()["message"]["content"]
         
             return {"vote": json.loads(content).get("vote"), "reason": json.loads(content).get("reason")}
+        return response.json().get("message", {}).get("thinking")
     
     except requests.exceptions.RequestException as e:
         print(f"Error communicating with the agent: {e}")
@@ -55,8 +56,8 @@ def ask_agent(prompt):
             {
                 "role": "system",
                 "content": (
-                    "You are a DAO voter. Analyze the "
-                    "decision in at most 5 short sentences. "
+                    "You are a DAO voter and want to maximize your payoff. "
+                    "Analyze the decision in at most 2-3 short sentences. "
                     "State any assumptions about other voters. "
                     "Avoid repetition."
                 )
@@ -66,9 +67,9 @@ def ask_agent(prompt):
                 "content": prompt
             }
             ],
-            max_tokens=300
+            max_tokens=512
         )
-
+        
         decision = send_request(
         [
             {

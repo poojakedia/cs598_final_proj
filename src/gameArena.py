@@ -18,8 +18,8 @@ class gameArena:
             agents.append(VoterAgent(defined_holdings[i], i))
         
         offers=BriberAgent_Sample.generate_offers(defined_holdings, DAO.proposals[proposal_id])
-        deposit = BriberAgent_Sample.generate_deposit(defined_holdings, DAO.proposals[proposal_id])
-        game = VotingGame(defined_holdings, offers, DAO.proposals[proposal_id], deposit) if linear_or_quad=="linear" else QuadraticVotingGame(defined_holdings, offers, DAO.proposals[proposal_id], deposit)
+        deposits = BriberAgent_Sample.generate_deposit(defined_holdings, offers)
+        game = VotingGame(defined_holdings, offers, DAO.proposals[proposal_id], deposits) if linear_or_quad=="linear" else QuadraticVotingGame(defined_holdings, offers, DAO.proposals[proposal_id], deposit)
         
         decisions=[]
         for agent in agents:

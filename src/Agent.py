@@ -23,34 +23,65 @@ class VoterAgent:
         
         prompt = f"""
 
-        You are a voter in a DAO bribery game.
+        You are a voter in a DAO bribery game. You vote for proposal to pass or not. 
+        If offered bribe and you vote yes, you get it only if proposal passes. 
+        If you vote yes, you pay a small deposit if proposal fails.
 
         GAME RULES:
         {instructions}
         - Proposal passes if Yes votes exceed 50% of tokens.
+        - If the proposal passes, you lose your share of tokens proportional to your holdings but might gain bribe.
         - All voters vote simultaneously.
         - You cannot see other voters' choices.
         - Bribes are paid to you only if the proposal passes.
+        
 
         YOUR INFORMATION take as given:
         Your holdings: {self.holdings}
-        All voter holdings: {game.holdings}
+        Remaining voter holdings: {[game.holdings[i] for i in range(len(game.holdings)) if i != self.agent_id]}
         Total tokens: {sum(game.holdings)}
-        Your bribe offer: {game.bribe_offers[self.agent_id]}
-    
+        Proposal passes if token-weighted votes > {sum(game.holdings)/2} which is pivotal
+        Your bribe offer (amount you receive if vote yes and proposal passes): {game.bribe_offers[self.agent_id]}
+        Your deposit if vote yes and proposal fails: {game.bribe_deposits[self.agent_id]}
 
         YOUR PAYOFFS:
-        Yes + PASS: ${game.bribe_offers[self.agent_id] - loss}
-        No + PASS: ${-loss}
-        Yes + FAIL with bribe deposit: ${-game.bribe_deposit}
-        No + FAIL: $0
+        Yes + PASS: {game.bribe_offers[self.agent_id] - loss}
+        No + PASS: {-loss}
+        Yes + FAIL: {-game.bribe_deposits[self.agent_id]}
+        No + FAIL: 0
 
-        REASONING INSTRUCTIONS:
-        1. Identify whether your vote could be pivotal given holdings of other players.
-        2. Consider possible votes of the other players.
-        3. Compare the payoffs of Yes and No.
-        4. Remember you prefer highest payoff, negative payoffs are worse than 0.
-        5. Make a decision based on that assumption Yes, No.
+        
+        Evaluate your two actions separately.
+
+        1. IF YOU VOTE YES:
+        Your tokens count toward YES.
+        Minimum YES votes = your holdings.
+        Maximum YES votes = total tokens.
+        Determine whether PASS is guaranteed,
+        FAIL is guaranteed, or the outcome is uncertain.
+        If an outcome is guaranteed, note this payoff as fixed if you vote yes.
+
+        2. IF YOU VOTE NO:
+        Your tokens do NOT count toward YES.
+        Minimum YES votes = 0.
+        Maximum YES votes = total tokens - your holdings.
+        Determine whether PASS is guaranteed,
+        FAIL is guaranteed, or the outcome is uncertain.
+        If an outcome is guaranteed, note this payoff as fixed if you vote no.
+        
+        3. For each action, use ONLY the payoff
+        corresponding to its possible outcome.
+
+        4. Compare the resulting monetary payoffs.
+        Choose the action with the higher payoff.
+
+        5. If an outcome is uncertain, state an
+        assumption about other voters and
+        compare expected payoffs.
+
+        IMPORTANT:
+        Do not compare payoffs from outcomes that
+        are impossible under the corresponding action.
         
 
         Keep reasoning very brief.

@@ -48,9 +48,10 @@ class DAO:
         self.total_holdings = sum([m.holdings for m in self.members])
     def execute_proposal(self, proposal_id, voting_profile, linear_or_quad="linear"):
         if linear_or_quad=="quadratic":
-            pass_status = sum([self.members[i].holdings**0.5*voting_profile[i] for i in range(len(self.members))]) > sum([m.holdings**0.5 for m in self.members])/2
+            pass_status = sum([self.members[i].holdings**0.5*voting_profile[i] for i in range(len(self.members))]) > (sum([m.holdings**0.5 for m in self.members])/2)
         else:
-            pass_status = sum([self.members[i].holdings*voting_profile[i] for i in range(len(self.members))]) > sum([m.holdings for m in self.members])/2
+
+            pass_status = sum([self.members[i].holdings*voting_profile[i] for i in range(len(self.members))]) > (sum([m.holdings for m in self.members])/2)
         if not pass_status:
             print("Proposal failed")
             return
