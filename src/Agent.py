@@ -29,7 +29,8 @@ class VoterAgent:
                 Maximum YES votes = total tokens - your holdings.
                 Determine whether PASS is guaranteed,
                 FAIL is guaranteed, or the outcome is uncertain.
-                If an outcome is guaranteed, note this payoff as fixed if you vote no."""]
+                If an outcome is guaranteed, note this payoff as fixed if you vote no.""",
+        "if Yes votes exceed 50% of tokens"]
             
         quadratic_instructions = ["""
         - Quadratic voting.
@@ -48,7 +49,8 @@ class VoterAgent:
                 Maximum YES votes = total sqrt tokens - sqrt your holdings.
                 Determine whether PASS is guaranteed,
                 FAIL is guaranteed, or the outcome is uncertain.
-                If an outcome is guaranteed, note this payoff as fixed if you vote no."""]
+                If an outcome is guaranteed, note this payoff as fixed if you vote no.""",
+        "is sum of the sqrt token holdings corresponding to Yes voters exceeds 50% of the sum of all sqrt token holdings."]
             
         instructions = linear_instructions if linear_or_quad=="linear" else quadratic_instructions
         
@@ -60,7 +62,7 @@ class VoterAgent:
 
         GAME RULES:
         {instructions[0]}
-        - Proposal passes if Yes votes exceed 50% of tokens.
+        - Proposal passes {instructions[2]}.
         - If the proposal passes, you lose your share of tokens proportional to your holdings but might gain bribe.
         - All voters vote simultaneously.
         - You cannot see other voters' choices.
@@ -73,6 +75,9 @@ class VoterAgent:
         Total tokens: {sum(game.holdings)}
         Your bribe offer (amount you receive if vote yes and proposal passes): {game.bribe_offers[self.agent_id]}
         Your deposit if vote yes and proposal fails: {game.bribe_deposits[self.agent_id]}
+        
+        You do not know other voters' choices, bribe offers, deposits, or their goals.
+        Assume you are voting simultaneously.
 
         YOUR PAYOFFS:
         Yes + PASS: {game.bribe_offers[self.agent_id] - loss}
@@ -82,18 +87,20 @@ class VoterAgent:
 
         
         Evaluate your two actions separately.
-
-        {instructions[1]}
         
-        3. For each action, use ONLY the payoff
-        corresponding to its possible outcome.
-
-        4. Compare the resulting monetary payoffs.
-        Choose the action with the higher payoff.
-
-        5. If an outcome is uncertain, state an
-        assumption about other voters and
-        compare expected payoffs.
+        1. Determine possible outcomes for each action using the voting mechanism stated.
+        
+        2. Note which outcomes are guaranteed and which are uncertain. Consider your possible payoffs
+        from voting YES or NO keeping other unknown votes fixed in each comparison.
+        
+        3. If a certain action leads to a guaranteed outcome, note its payoff.
+        If an action leads to a strictly better or no worse outcome, choose this action.
+        
+        4. If no action is guaranteed, consider expected payoffs based on reasonable beliefs about other voters
+        using the information available to you.
+        
+        5. Compare expected payoffs for each action and choose the action with highest expected payoff. State 
+        any uncertainty in your reasoning.
 
         IMPORTANT:
         Do not compare payoffs from outcomes that

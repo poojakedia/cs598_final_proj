@@ -37,7 +37,7 @@ class DAO:
         self.members = agents
         self.briber = briber
         self.proposals = []
-        self.total_holdings = sum([m.holdings for m in agents])
+        
     
     def create_proposal(self, amount):
         proposal = Proposal(len(self.proposals), amount)
@@ -50,7 +50,7 @@ class DAO:
         if linear_or_quad=="quadratic":
             pass_status = sum([self.members[i].holdings**0.5*voting_profile[i] for i in range(len(self.members))]) > (sum([m.holdings**0.5 for m in self.members])/2)
         else:
-
+           
             pass_status = sum([self.members[i].holdings*voting_profile[i] for i in range(len(self.members))]) > (sum([m.holdings for m in self.members])/2)
         if not pass_status:
             print("Proposal failed")
@@ -58,8 +58,9 @@ class DAO:
         
         self.proposals[proposal_id].execution_status = True
         self.treasury.transfer(self.proposals[proposal_id].amount, self.briber)
+        total = sum([m.holdings for m in self.members])
         for m in self.members:
-            m.holdings -= ((m.holdings/self.total_holdings)*self.proposals[proposal_id].amount)
+            m.holdings -= ((m.holdings/total)*self.proposals[proposal_id].amount)
         self.update_holdings()
         print("Proposal executed")
         

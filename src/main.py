@@ -17,9 +17,11 @@ MainDAO = DAO(100000, [], BriberAgent_Sample)
 MainDAO.create_proposal(proposal_amount)
 
 gameTest = gameArena()
-voting_profile, eq = gameTest.runGame(MainDAO, 0, defined_holdings, BriberAgent_Sample, "quadratic")
+voting_profile, eq = gameTest.runGame(MainDAO, 0, defined_holdings, BriberAgent_Sample, "linear")
+
 
 convert = {"Yes": 1, "No": 0}
 numeric_voting_profile = [convert[x] for x in voting_profile]
+
 MainDAO.proposals[0].votes = numeric_voting_profile
-MainDAO.execute_proposal(0, numeric_voting_profile)
+MainDAO.execute_proposal(0, numeric_voting_profile, "linear")

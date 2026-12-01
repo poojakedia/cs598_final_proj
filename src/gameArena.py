@@ -17,6 +17,7 @@ class gameArena:
         for i in range(self.num_players):
             agents.append(VoterAgent(defined_holdings[i], i))
         
+        DAO.members = agents
         offers=BriberAgent_Sample.generate_offers(defined_holdings, DAO.proposals[proposal_id])
         deposits = BriberAgent_Sample.generate_deposit(defined_holdings, offers)
         game = VotingGame(defined_holdings, offers, DAO.proposals[proposal_id], deposits) if linear_or_quad=="linear" else QuadraticVotingGame(defined_holdings, offers, DAO.proposals[proposal_id], deposits)
