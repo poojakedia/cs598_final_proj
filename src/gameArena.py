@@ -1,5 +1,5 @@
 from src.quadratic_voting_game import QuadraticVotingGame
-from src.voting_game import VotingGame, enumerate_profiles, find_equilibria
+from src.voting_game import VotingGame
 from src.Agent import VoterAgent
 from src.Briber import BriberAgent
 
@@ -27,8 +27,8 @@ class gameArena:
             decisions.append(decision)
             
         voting_profile=[d["vote"] for d in decisions]
-        profiles=enumerate_profiles(game)
-        equilibria=find_equilibria(game, profiles)
+        profiles=game.enumerate_profiles(game)
+        equilibria=game.find_equilibria(game, profiles)
         
         
         print("Voting Profile:", voting_profile)
