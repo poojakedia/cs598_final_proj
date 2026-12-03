@@ -54,3 +54,26 @@ reasoning), the who-messaged-whom matrix (`dm_counts`), every vote with its reas
 all pure-strategy Nash equilibria, and whether the LLM voting profile is one of them.
 
 Offline tests (no Ollama needed): `python -m pytest tests`
+
+# Running the experiment grid
+
+The batch runner plays the three scenarios from the results table (control, whale, top3) under both voting
+rules, with and without private messaging: 12 conditions, 1 game each by default. Each game is saved to
+`results/batch/<scenario>_<rule>_<chat|nochat>_r<rep>.json`; games already on disk are skipped, so you can
+stop it with Ctrl+C and rerun the same command to resume.
+
+```
+python -m experiments.run_batch --dry-run     # show the plan and a time estimate
+python -m experiments.run_batch               # run everything not yet done
+python -m experiments.run_batch --scenarios whale --rules quadratic --chat on   # a subset
+```
+
+Then summarize:
+
+```
+python -m experiments.analyze                 # reads results/batch, writes results/analysis
+```
+
+`results/analysis/` gets `summary.md` (slide-ready tables: outcomes in the presentation's layout, metrics per
+condition, messaging behaviour), `games.csv` / `summary.csv`, and two charts: `welfare_by_condition.png`
+(total voter payoff, messaging vs none) and `dm_heatmaps.png` (who messaged whom).

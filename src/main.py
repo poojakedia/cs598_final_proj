@@ -9,11 +9,13 @@ Every setting can be given as a flag; any of the core settings left out is asked
 import argparse
 import json
 import os
+import sys
 from datetime import datetime
 
 from src import Connect
 from src.Briber import BRIBER_MODES, BriberAgent
 from src.DAOTreasury import DAO
+from src.dm_channel import is_silent
 from src.gameArena import gameArena
 
 TREASURY_BALANCE = 100000
@@ -94,10 +96,10 @@ def print_summary(record):
     if r["dm_log"]:
         print("\n--- Private messages ---")
         for e in r["dm_log"]:
-            if e["recipient"] != "PASS":
+            if not is_silent(e["recipient"]):
                 print(f"[R{e['round']}] {e['sender']} -> {e['recipient']}: {e['message']}")
             else:
-                print(f"[R{e['round']}] {e['sender']} passed")
+                print(f"[R{e['round']}] {e['sender']} stayed silent")
     print("\n--- Votes ---")
     for d, v in zip(r["decisions"], r["voting_profile"]):
         print(f"Agent {d['agent']}: {v} - {d['reason']}")
@@ -147,4 +149,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # LLM replies can contain characters the Windows console can't encode; never crash on printing them.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
     main()

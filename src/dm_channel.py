@@ -1,6 +1,6 @@
 """Private one-on-one messaging between voters before the vote (collusion treatment).
 
-Each round, every voter either sends ONE private message to ONE other voter or PASSes.
+Each round, every voter either sends ONE private message to ONE other voter or stays silent (recipient NO_ONE).
 Rounds are simultaneous: all messages for a round are collected first and only delivered
 afterwards, so no voter's speaking position lets it react to messages sent in the same round.
 
@@ -19,12 +19,22 @@ from pydantic import Field, ValidationError, create_model
 
 from src.llm_agent import LLMAgent
 
-PASS = "PASS"
+# Recipient meaning "send nothing this round". Deliberately not "PASS": in this game "pass" also means the
+# proposal passes, and the model confused the two (it sent the literal message "PASS" to other voters).
+NO_MESSAGE = "NO_ONE"
+# Logs written before the rename used "PASS" for the same thing.
+SILENT_RECIPIENTS = {NO_MESSAGE, "PASS"}
+# Message bodies that carry no content and are treated as staying silent.
+EMPTY_MESSAGES = {"", "PASS", "SKIP", "NO_ONE", "NONE", "N/A", "NA"}
+
+
+def is_silent(recipient):
+    return recipient in SILENT_RECIPIENTS
 
 DM_RULES = """
 PRIVATE MESSAGING PHASE (happens BEFORE the vote):
 - You are {name}. The other voters are: {others}.
-- There are {rounds} messaging rounds. In each round you may send ONE private message to ONE other voter, or PASS.
+- There are {rounds} messaging rounds. In each round you may send ONE private message to ONE other voter, or stay silent by choosing NO_ONE.
 - A message is seen only by its recipient. The briber cannot see any messages.
 - Messages are not verified or binding. Votes are still cast privately and simultaneously after messaging ends.
 - Your goal is unchanged: maximize your own payoff.
@@ -52,16 +62,16 @@ class DMChannel:
             self.agents.append(LLMAgent(self.names[i], system_prompt))
 
         self.schemas = [self._make_schema(i) for i in range(n)]
-        self.log = []  # one entry per voter per round, including PASSes
+        self.log = []  # one entry per voter per round, including silent rounds
         self.counts = [[0] * n for _ in range(n)]  # counts[i][j] = messages sent from voter i to voter j
 
     def _make_schema(self, i):
-        options = tuple(name for j, name in enumerate(self.names) if j != i) + (PASS,)
+        options = tuple(name for j, name in enumerate(self.names) if j != i) + (NO_MESSAGE,)
         return create_model(
             f"DirectMessage{i + 1}",
             private_reasoning=(str, Field(description="1-2 short sentences of private reasoning. Never shown to anyone.")),
-            recipient=(Literal[options], Field(description="The one voter to message this round, or PASS.")),
-            message=(str, Field(description="At most 3 sentences sent privately to the recipient. Empty if PASS.")),
+            recipient=(Literal[options], Field(description="The one voter to message this round, or NO_ONE to stay silent.")),
+            message=(str, Field(description="At most 3 sentences sent privately to the recipient. Empty if NO_ONE.")),
         )
 
     def _round_prompt(self, round_num, inbox):
@@ -72,7 +82,7 @@ class DMChannel:
                 lines.extend(f"- {sender}: {message}" for sender, message in inbox)
             else:
                 lines.append("You received no messages last round.")
-        lines.append("Choose one voter to send a private message to, or PASS. Be brief: private_reasoning in 1-2 sentences, message in at most 3 sentences. Respond with JSON only.")
+        lines.append("Choose one voter to send a private message to, or NO_ONE to stay silent. Be brief: private_reasoning in 1-2 sentences, message in at most 3 sentences. Respond with JSON only.")
         return "\n".join(lines)
 
     def _get_valid_response(self, i):
@@ -80,8 +90,8 @@ class DMChannel:
         try:
             return self.schemas[i].model_validate(raw).model_dump(), False
         except ValidationError:
-            # LLM error or malformed output: treat as a PASS and flag it in the log.
-            return {"private_reasoning": "", "recipient": PASS, "message": ""}, True
+            # LLM error or malformed output: treat as silent and flag it in the log.
+            return {"private_reasoning": "", "recipient": NO_MESSAGE, "message": ""}, True
 
     def run(self):
         inboxes = [[] for _ in self.agents]
@@ -92,7 +102,7 @@ class DMChannel:
                 agent.add_message("user", self._round_prompt(round_num, inboxes[i]))
                 start = time.perf_counter()
                 response, error = self._get_valid_response(i)
-                target = "FAILED (counted as PASS)" if error else response["recipient"]
+                target = "FAILED (counted as silent)" if error else response["recipient"]
                 print(f"[DM] Round {round_num}: {self.names[i]} -> {target} "
                       f"({time.perf_counter() - start:.0f}s)", flush=True)
                 agent.add_message("assistant", json.dumps(response))
@@ -102,19 +112,21 @@ class DMChannel:
             inboxes = [[] for _ in self.agents]
             for i, (response, error) in enumerate(outgoing):
                 message = response["message"].strip()
-                recipient = response["recipient"] if message else PASS
+                if message.strip(" .\"'").upper() in EMPTY_MESSAGES:
+                    message = ""
+                recipient = response["recipient"] if message else NO_MESSAGE
                 entry = {
                     "round": round_num,
                     "sender": self.names[i],
                     "recipient": recipient,
-                    "message": message if recipient != PASS else "",
+                    "message": message if recipient != NO_MESSAGE else "",
                     "private_reasoning": response["private_reasoning"],
                 }
                 if error:
                     entry["error"] = True
                 self.log.append(entry)
 
-                if recipient != PASS:
+                if recipient != NO_MESSAGE:
                     j = self.names.index(recipient)
                     inboxes[j].append((self.names[i], message))
                     self.counts[i][j] += 1
@@ -127,7 +139,7 @@ class DMChannel:
         me = agent_name(agent_id)
         lines = []
         for entry in self.log:
-            if entry["recipient"] == PASS:
+            if is_silent(entry["recipient"]):
                 continue
             if entry["sender"] == me:
                 lines.append(f"[Round {entry['round']}] You -> {entry['recipient']}: {entry['message']}")

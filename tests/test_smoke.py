@@ -10,7 +10,7 @@ import pytest
 from src import Connect
 from src.Briber import BRIBER_MODES, BriberAgent
 from src.DAOTreasury import Proposal
-from src.dm_channel import PASS
+from src.dm_channel import NO_MESSAGE
 from src.main import main
 from src.quadratic_voting_game import QuadraticVotingGame
 from src.voting_game import VotingGame
@@ -30,7 +30,7 @@ def make_fake_llm(vote="Yes", dm_recipient_index=0, dm_valid=True):
         props = schema.model_json_schema()["properties"]
         if "recipient" in props:
             if not dm_valid:
-                return {"recipient": "Agent 99", "message": "bogus"}  # fails validation -> PASS
+                return {"recipient": "Agent 99", "message": "bogus"}  # fails validation -> silent
             options = props["recipient"]["enum"]
             sender = messages[0]["content"].split("You are ")[-1].split(".")[0]
             round_num = messages[-1]["content"].split("MESSAGING ROUND ")[1].split(" ")[0]
@@ -65,7 +65,7 @@ def test_full_game_runs(tmp_path, monkeypatch, rule, briber, chat):
         assert len(r["dm_log"]) == 5 * rounds
         for e in r["dm_log"]:
             assert e["recipient"] != e["sender"]
-            assert e["recipient"] in {f"Agent {i}" for i in range(1, 6)} | {PASS}
+            assert e["recipient"] in {f"Agent {i}" for i in range(1, 6)} | {NO_MESSAGE}
         assert sum(map(sum, r["dm_counts"])) == 5 * rounds
         assert saved["config"]["num_ctx"] == 8192
     else:
@@ -113,7 +113,7 @@ def test_dms_are_private_and_simultaneous(monkeypatch):
     channel.run()
 
     for e in channel.log:
-        if e["recipient"] == PASS:
+        if e["recipient"] == NO_MESSAGE:
             continue
         for agent in channel.agents:
             seen = any(e["message"] in m["content"] for m in agent.messages[1:])
@@ -136,7 +136,7 @@ def test_llm_failures_degrade_gracefully(tmp_path, monkeypatch):
     _, saved = run_game(tmp_path, monkeypatch, fake, "--briber", "simple", "--rule", "linear", "--chat",
                         "--rounds", "1")
     r = saved["result"]
-    assert all(e["recipient"] == PASS and e.get("error") for e in r["dm_log"])
+    assert all(e["recipient"] == NO_MESSAGE and e.get("error") for e in r["dm_log"])
     assert r["voting_profile"] == [None] * 5 and r["invalid_votes"] == [1, 2, 3, 4, 5]
     assert r["numeric_profile"] == [0] * 5 and saved["passed"] is False
 
@@ -157,3 +157,25 @@ def test_variable_number_of_voters():
     proposal = Proposal(0, 600)
     game = VotingGame(holdings, [0, 0, 0], proposal, [0, 0, 0])
     assert len(game.enumerate_profiles(game)) == 2 ** 3
+
+
+def test_literal_pass_message_is_treated_as_silence(monkeypatch):
+    """Regression: the model once sent the message "PASS" (meaning skip) to other voters, who read it as
+    "pass the proposal". Content-free messages must never be delivered."""
+    from src.Agent import VoterAgent
+    from src.dm_channel import DMChannel
+
+    def fake(messages, json_mode=False, schema=Connect.VoteResponseSchema, **kw):
+        options = schema.model_json_schema()["properties"]["recipient"]["enum"]
+        assert "PASS" not in options and NO_MESSAGE in options  # the ambiguous sentinel is gone
+        return {"private_reasoning": "skip", "recipient": options[0], "message": " PASS. "}
+
+    monkeypatch.setattr(Connect, "send_request", fake)
+    voters = [VoterAgent(h, i) for i, h in enumerate(WHALE)]
+    proposal = Proposal(0, 1000)
+    game = VotingGame(WHALE, [0] * 5, proposal, [0] * 5)
+    channel = DMChannel(voters, game, "linear", rounds=2)
+    channel.run()
+    assert all(e["recipient"] == NO_MESSAGE and e["message"] == "" for e in channel.log)
+    assert sum(map(sum, channel.counts)) == 0
+    assert all("PASS" not in m["content"] for a in channel.agents for m in a.messages if m["role"] == "user")
