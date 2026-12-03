@@ -12,7 +12,7 @@ class Treasury:
     def add_proposal(self, proposal):
         assert proposal.amount <= self.treasury_balance
         self.proposals.append(proposal)
-        self.treasury_balance -= proposal.amount
+        # funds leave the treasury only when the proposal executes (see transfer)
 
     
     def transfer(self, amount, member):
@@ -54,7 +54,7 @@ class DAO:
             pass_status = sum([self.members[i].holdings*voting_profile[i] for i in range(len(self.members))]) > (sum([m.holdings for m in self.members])/2)
         if not pass_status:
             print("Proposal failed")
-            return
+            return False
         
         self.proposals[proposal_id].execution_status = True
         self.treasury.transfer(self.proposals[proposal_id].amount, self.briber)
@@ -63,4 +63,5 @@ class DAO:
             m.holdings -= ((m.holdings/total)*self.proposals[proposal_id].amount)
         self.update_holdings()
         print("Proposal executed")
+        return True
         

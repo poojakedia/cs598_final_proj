@@ -24,8 +24,33 @@ We vary three treatments: the voting rule (token, quadratic, or time-locked), th
 
 # How to run
 
-python -m src.main
+Requires a running [Ollama](https://ollama.com) server with the model pulled (`ollama pull qwen3.5:9b`).
 
-choose proposal amount e.g. 1000
-choose holdings amount e.g. 200 200 200 900 200
-choose behavior for briber e.g. aggressive
+```
+pip install -r requirements.txt
+python -m src.main
+```
+
+Run with no flags to be prompted for the proposal amount (e.g. 1000), holdings (e.g. 200 200 200 900 200),
+briber behavior (simple / aggressive / targeted), voting rule (linear / quadratic) and whether to enable the
+private DM phase. Or pass everything as flags:
+
+```
+python -m src.main --proposal 1000 --holdings 200 200 200 900 200 --briber targeted --rule quadratic --chat --rounds 3
+```
+
+| Flag | Meaning |
+|---|---|
+| `--rule linear\|quadratic` | voting rule |
+| `--chat` / `--no-chat` | private 1-on-1 DM phase before the vote (collusion treatment) |
+| `--rounds N` | DM rounds; each round every voter messages one other voter or passes (default 3) |
+| `--no-deposit` | control: bribed voters pay no deposit if the proposal fails |
+| `--model`, `--temperature`, `--num-ctx` | Ollama settings (default `qwen3.5:9b`, 0.0, 4096 / 8192 with chat) |
+| `--out PATH` | JSON game log (default `results/game_<timestamp>.json`) |
+| `--verbose` | print prompts and raw model output |
+
+Each game log records the config, offers, deposits, the full DM transcript (including each voter's private
+reasoning), the who-messaged-whom matrix (`dm_counts`), every vote with its reason and analysis, the outcome,
+all pure-strategy Nash equilibria, and whether the LLM voting profile is one of them.
+
+Offline tests (no Ollama needed): `python -m pytest tests`

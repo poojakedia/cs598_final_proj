@@ -1,5 +1,9 @@
+BRIBER_MODES = ("simple", "aggressive", "targeted")
+
 class BriberAgent:
     def __init__(self, mode="simple", budget=None):
+        if mode not in BRIBER_MODES:
+            raise ValueError(f"Unknown briber mode '{mode}'. Choose one of: {', '.join(BRIBER_MODES)}")
         self.mode=mode
         self.budget =budget
         self.holdings = 0

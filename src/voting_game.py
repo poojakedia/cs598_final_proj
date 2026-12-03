@@ -42,7 +42,7 @@ class VotingGame:
     def enumerate_profiles(self, game):
         return [
             self.payoff_eval(game, votes)
-            for votes in product((0, 1), repeat=5)
+            for votes in product((0, 1), repeat=len(game.holdings))
         ]
         
 
