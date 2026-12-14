@@ -1,12 +1,19 @@
-"""Run the experiment grid: scenarios x voting rules x chat on/off, N repetitions each.
+"""Run an experiment grid, N repetitions per condition.
+
+Grids (--grid):
+    original    the presentation's scenarios (control, whale, top3) x voting rules x chat on/off
+    benchmark   the rational benchmark's own offers: holdings/rule x bribe type x cheapest/guaranteed, no chat
+    acceptance  equal holdings, every voter offered the same fraction of its loss, x bribe type, no chat
 
 Every game is run through src.main (the same code path as a single CLI game) and saved as
-<outdir>/<scenario>_<rule>_<chat|nochat>_r<rep>.json. Games already on disk are skipped, so an
+<outdir>/<condition>_r<rep>.json. Games already on disk are skipped, so an
 interrupted batch resumes where it stopped.
 
     python -m experiments.run_batch --dry-run          # list the games without running them
     python -m experiments.run_batch                    # run the full grid (1 rep per condition)
     python -m experiments.run_batch --scenarios whale --rules quadratic --chat on
+    python -m experiments.run_batch --grid benchmark --reps 30 --temperature 0.7 --seed-base 1 \
+        --outdir results/benchmark --shard 1/4     # one of 4 parallel jobs
 """
 
 import argparse
@@ -15,9 +22,10 @@ import os
 import sys
 import time
 import traceback
+import zlib
 from datetime import datetime
 
-from src import Connect
+from src import Connect, benchmark
 
 PROPOSAL = 1000
 
@@ -38,6 +46,9 @@ SCENARIOS = {
 }
 RULES = ("linear", "quadratic")
 
+HOLDINGS = {"equal": [300, 300, 300, 300, 300], "whale": [200, 200, 200, 900, 200]}
+ACCEPTANCE_LEVELS = (0.25, 0.5, 0.75, 1.0, 1.25)
+
 # Rough minutes per game on a CPU-bound laptop (from the pilot run), used only for the ETA.
 DEFAULT_MINUTES = {False: 12.3, True: 18.5}
 
@@ -57,6 +68,61 @@ def plan_games(scenarios, rules, chat_modes, reps, outdir):
     return games
 
 
+def plan_grid(grid, reps, outdir):
+    """The benchmark and acceptance grids. Equal holdings use linear voting only: both rules give the same game."""
+    games = []
+
+    def add(name, **game):
+        for rep in range(1, reps + 1):
+            games.append({"scenario": name, "chat": False, "rep": rep,
+                          "path": os.path.join(outdir, f"{name}_r{rep}.json"), **game})
+
+    if grid == "benchmark":
+        for holdings, rule in (("equal", "linear"), ("whale", "linear"), ("whale", "quadratic")):
+            for bribe_type in benchmark.BRIBE_TYPES:
+                costs = benchmark.summary(HOLDINGS[holdings], rule, PROPOSAL, bribe_type)
+                for level in ("min", "full"):
+                    robust = costs["robust"]
+                    if level == "full" and (robust is None or robust["offers"] == costs["min_equilibrium"]["offers"]):
+                        continue  # success can't be guaranteed, or the cheapest offers already guarantee it
+                    add(f"{holdings}_{rule}_{bribe_type}_{level}", holdings=holdings, rule=rule,
+                        bribe_type=bribe_type, briber="cheapest", level=level)
+    else:
+        for bribe_type in benchmark.BRIBE_TYPES:
+            for level in ACCEPTANCE_LEVELS:
+                add(f"accept_{bribe_type}_{round(level * 100)}pct", holdings="equal", rule="linear",
+                    bribe_type=bribe_type, briber="equal", level=level)
+    return games
+
+
+def order_and_shard(games, shard):
+    """Repetition 1 of every condition first, so an unfinished batch is still balanced; then keep one shard.
+
+    Shifting the shard by the repetition gives every shard a mix of all conditions (and of slow chat games).
+    """
+    conditions = list(dict.fromkeys((g["scenario"], g["rule"], g["chat"]) for g in games))
+    index = {c: n for n, c in enumerate(conditions)}
+    ordered = sorted(games, key=lambda g: g["rep"])  # stable: keeps condition order within a repetition
+    part, total = shard
+    return [g for g in ordered
+            if (index[(g["scenario"], g["rule"], g["chat"])] + g["rep"]) % total == part - 1]
+
+
+def parse_shard(text):
+    try:
+        part, total = (int(x) for x in text.split("/"))
+    except ValueError:
+        raise argparse.ArgumentTypeError("shard must look like 1/4")
+    if not 1 <= part <= total:
+        raise argparse.ArgumentTypeError("shard must be between 1/N and N/N")
+    return part, total
+
+
+def game_seed(seed_base, game):
+    """Fixed by the condition and repetition, so it does not depend on sharding or on which games already ran."""
+    return (seed_base * 1_000_003 + zlib.crc32(os.path.basename(game["path"]).encode())) % 2**31
+
+
 def is_done(path):
     try:
         with open(path, encoding="utf-8") as f:
@@ -67,13 +133,18 @@ def is_done(path):
 
 
 def build_argv(game, args):
-    s = SCENARIOS[game["scenario"]]
+    if game["scenario"] in SCENARIOS:
+        s = SCENARIOS[game["scenario"]]
+        extra = ["--no-deposit"] if s["no_deposit"] else []
+    else:
+        s = {"holdings": HOLDINGS[game["holdings"]], "briber": game["briber"]}
+        extra = ["--offer-level", str(game["level"]), "--bribe-type", game["bribe_type"]]
     argv = ["--proposal", str(PROPOSAL), "--holdings", *map(str, s["holdings"]), "--briber", s["briber"],
             "--rule", game["rule"], "--chat" if game["chat"] else "--no-chat", "--rounds", str(args.rounds),
             "--model", args.model, "--temperature", str(args.temperature), "--out", game["path"]]
-    if s["no_deposit"]:
-        argv.append("--no-deposit")
-    return argv
+    if args.seed_base is not None:
+        extra += ["--seed", str(game_seed(args.seed_base, game))]
+    return argv + extra
 
 
 def fmt_minutes(minutes):
@@ -82,6 +153,8 @@ def fmt_minutes(minutes):
 
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Run the DAO bribery experiment grid.")
+    p.add_argument("--grid", choices=("original", "benchmark", "acceptance"), default="original",
+                   help="--scenarios, --rules and --chat only apply to the original grid")
     p.add_argument("--scenarios", nargs="+", choices=list(SCENARIOS), default=list(SCENARIOS))
     p.add_argument("--rules", nargs="+", choices=RULES, default=list(RULES))
     p.add_argument("--chat", choices=("both", "on", "off"), default="both")
@@ -90,6 +163,9 @@ def parse_args(argv=None):
     p.add_argument("--rounds", type=int, default=3, help="DM rounds for chat games (default 3)")
     p.add_argument("--model", default=Connect.MODEL)
     p.add_argument("--temperature", type=float, default=Connect.TEMPERATURE)
+    p.add_argument("--seed-base", type=int, default=None,
+                   help="give every game its own logged seed; needed for repetitions above temperature 0")
+    p.add_argument("--shard", type=parse_shard, default=(1, 1), help="run part i of n, e.g. 1/4 (default 1/1)")
     p.add_argument("--outdir", default=os.path.join("results", "batch"))
     p.add_argument("--dry-run", action="store_true", help="list the planned games and exit")
     return p.parse_args(argv)
@@ -100,7 +176,11 @@ def main(argv=None):
 
     args = parse_args(argv)
     chat_modes = {"both": [False, True], "on": [True], "off": [False]}[args.chat]
-    games = plan_games(args.scenarios, args.rules, chat_modes, args.reps, args.outdir)
+    if args.grid == "original":
+        games = plan_games(args.scenarios, args.rules, chat_modes, args.reps, args.outdir)
+    else:
+        games = plan_grid(args.grid, args.reps, args.outdir)
+    games = order_and_shard(games, args.shard)
     todo = [g for g in games if not is_done(g["path"])]
 
     print(f"{len(games)} games planned, {len(games) - len(todo)} already done, {len(todo)} to run")
@@ -113,7 +193,8 @@ def main(argv=None):
         return []
 
     os.makedirs(args.outdir, exist_ok=True)
-    log_path = os.path.join(args.outdir, "batch_log.txt")
+    part, total = args.shard
+    log_path = os.path.join(args.outdir, "batch_log.txt" if total == 1 else f"batch_log_{part}of{total}.txt")
     durations = {False: [], True: []}
     completed = []
 
@@ -122,7 +203,11 @@ def main(argv=None):
         print(f"\n===== [{n}/{len(todo)}] {name} =====", flush=True)
         start = time.perf_counter()
         try:
-            run_game(build_argv(game, args))
+            record = run_game(build_argv(game, args))
+            if len(record["result"]["invalid_votes"]) == len(record["config"]["holdings"]):
+                # No voter answered, so the model server is down. Set the log aside so a rerun repeats the game.
+                os.replace(game["path"], game["path"] + ".failed")
+                raise RuntimeError("no valid votes; is the Ollama server running?")
             status = "ok"
             completed.append(game["path"])
         except KeyboardInterrupt:

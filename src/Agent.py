@@ -55,12 +55,24 @@ class VoterAgent:
         "is sum of the sqrt token holdings corresponding to Yes voters exceeds 50% of the sum of all sqrt token holdings."]
             
         instructions = linear_instructions if linear_or_quad=="linear" else quadratic_instructions
+
+        if game.bribe_type == "unconditional":
+            bribe_terms = """If offered bribe and you vote yes, you get it whether or not the proposal passes. 
+        You pay no deposit."""
+            bribe_rule = "Bribes are paid to you for a yes vote even if the proposal fails."
+            offer_label = "amount you receive if vote yes, whether or not proposal passes"
+            yes_fail = bribe_offer
+        else:
+            bribe_terms = """If offered bribe and you vote yes, you get it only if proposal passes. 
+        If you vote yes, you pay a small deposit if proposal fails."""
+            bribe_rule = "Bribes are paid to you only if the proposal passes."
+            offer_label = "amount you receive if vote yes and proposal passes"
+            yes_fail = -game.bribe_deposits[self.agent_id]
         
         return f"""
 
         You are a voter in a DAO bribery game. You vote for proposal to pass or not. 
-        If offered bribe and you vote yes, you get it only if proposal passes. 
-        If you vote yes, you pay a small deposit if proposal fails.
+        {bribe_terms}
 
         GAME RULES:
         {instructions[0]}
@@ -68,14 +80,14 @@ class VoterAgent:
         - If the proposal passes, you lose your share of tokens proportional to your holdings but might gain bribe.
         - All voters vote simultaneously.
         - You cannot see other voters' choices.
-        - Bribes are paid to you only if the proposal passes.
+        - {bribe_rule}
         
 
         YOUR INFORMATION take as given:
         Your holdings: {self.holdings}
         Remaining voter holdings: {[game.holdings[i] for i in range(len(game.holdings)) if i != self.agent_id]}
         Total tokens: {sum(game.holdings)}
-        Your bribe offer (amount you receive if vote yes and proposal passes): {game.bribe_offers[self.agent_id]}
+        Your bribe offer ({offer_label}): {game.bribe_offers[self.agent_id]}
         Your deposit if vote yes and proposal fails: {game.bribe_deposits[self.agent_id]}
         
         You do not know other voters' choices, bribe offers, deposits, or their goals.
@@ -84,7 +96,7 @@ class VoterAgent:
         YOUR PAYOFFS:
         Yes + PASS: {game.bribe_offers[self.agent_id] - loss}
         No + PASS: {-loss}
-        Yes + FAIL: {-game.bribe_deposits[self.agent_id]}
+        Yes + FAIL: {yes_fail}
         No + FAIL: 0
         """
 

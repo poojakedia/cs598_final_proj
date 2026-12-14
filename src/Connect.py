@@ -1,21 +1,31 @@
 import json
+import os
 import time
+import zlib
 from typing import Literal
 
 import requests
 from pydantic import BaseModel
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+# Set OLLAMA_URL (e.g. http://127.0.0.1:11500) to use a server on another port, as the iLab job script does.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434").rstrip("/") + "/api/chat"
 
 # Runtime settings; override with configure() (main.py wires these to CLI flags).
 MODEL = "qwen3.5:9b"
 TEMPERATURE = 0.0
 NUM_CTX = 4096
 VERBOSE = False
+SEED = None  # game seed; None leaves the seed to Ollama
+_calls = 0   # requests made since the seed was set
+
+_UNCHANGED = object()
 
 
-def configure(model=None, temperature=None, num_ctx=None, verbose=None):
-    global MODEL, TEMPERATURE, NUM_CTX, VERBOSE
+def configure(model=None, temperature=None, num_ctx=None, verbose=None, seed=_UNCHANGED):
+    global MODEL, TEMPERATURE, NUM_CTX, VERBOSE, SEED, _calls
+    if seed is not _UNCHANGED:
+        SEED = seed
+        _calls = 0
     if model is not None:
         MODEL = model
     if temperature is not None:
@@ -24,6 +34,17 @@ def configure(model=None, temperature=None, num_ctx=None, verbose=None):
         NUM_CTX = num_ctx
     if verbose is not None:
         VERBOSE = verbose
+
+
+def next_call_seed():
+    """A different seed for every request in a game, derived from the game seed.
+
+    Voters with equal holdings and offers get identical prompts, so sharing one seed would make them give
+    identical answers instead of independent ones.
+    """
+    global _calls
+    _calls += 1
+    return zlib.crc32(f"{SEED}:{_calls}".encode()) & 0x7FFFFFFF
 
 
 class VoteResponseSchema(BaseModel):
@@ -39,6 +60,13 @@ def send_request(messages, max_tokens=1024, temperature=None, stream=False, json
     json_mode=True  -> returns the response content parsed as a dict matching `schema`, or None on error.
     json_mode=False -> returns the model's thinking trace (used as the free-text analysis), or None on error.
     """
+    options = {
+        "temperature": TEMPERATURE if temperature is None else temperature,
+        "num_predict": max_tokens,
+        "num_ctx": NUM_CTX
+    }
+    if SEED is not None:
+        options["seed"] = next_call_seed()
     try:
         response = requests.post(
             OLLAMA_URL,
@@ -48,11 +76,7 @@ def send_request(messages, max_tokens=1024, temperature=None, stream=False, json
                 "stream": stream,
                 "think": think,
                 "format": schema.model_json_schema(),
-                "options": {
-                    "temperature": TEMPERATURE if temperature is None else temperature,
-                    "num_predict": max_tokens,
-                    "num_ctx": NUM_CTX
-                }
+                "options": options
             },
             timeout=500
         )

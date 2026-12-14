@@ -24,10 +24,10 @@ class gameArena:
         DAO.members = agents
         proposal = DAO.proposals[proposal_id]
 
-        offers = BriberAgent_Sample.generate_offers(defined_holdings, proposal)
+        offers = BriberAgent_Sample.generate_offers(defined_holdings, proposal, linear_or_quad, deposit_setting)
         deposits = BriberAgent_Sample.generate_deposit(defined_holdings, offers, deposit_setting)
         game_class = VotingGame if linear_or_quad == "linear" else QuadraticVotingGame
-        game = game_class(defined_holdings, offers, proposal, deposits)
+        game = game_class(defined_holdings, offers, proposal, deposits, BriberAgent_Sample.bribe_type)
 
         # Optional collusion treatment: private 1-on-1 messaging before the vote.
         channel = None

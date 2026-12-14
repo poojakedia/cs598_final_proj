@@ -4,6 +4,8 @@ Every setting can be given as a flag; any of the core settings left out is asked
 
     python -m src.main --proposal 1000 --holdings 200 200 200 900 200 --briber targeted \
         --rule quadratic --chat --rounds 3
+    python -m src.main --proposal 1000 --holdings 200 200 200 900 200 --briber cheapest --offer-level full \
+        --bribe-type unconditional --rule quadratic --no-chat --temperature 0.7 --seed 1
 """
 
 import argparse
@@ -12,8 +14,8 @@ import os
 import sys
 from datetime import datetime
 
-from src import Connect
-from src.Briber import BRIBER_MODES, BriberAgent
+from src import Connect, benchmark
+from src.Briber import BRIBER_MODES, BriberAgent, parse_offer_level
 from src.DAOTreasury import DAO
 from src.dm_channel import is_silent
 from src.gameArena import gameArena
@@ -34,6 +36,12 @@ def parse_args(argv=None):
     p.add_argument("--proposal", type=int, help="amount transferred from the treasury to the briber if passed")
     p.add_argument("--holdings", nargs="+", type=int, help="token holdings per voter, e.g. 200 200 200 900 200")
     p.add_argument("--briber", choices=BRIBER_MODES, help="briber offer strategy")
+    p.add_argument("--offer-level", type=parse_offer_level, default=None,
+                   help="size of benchmark-based offers: min (1 token), full (1 token above the voter's loss), or a "
+                        "fraction of the loss (default full; cheapest defaults to min)")
+    p.add_argument("--bribe-type", choices=benchmark.BRIBE_TYPES, default="conditional",
+                   help="conditional: paid for a Yes vote only if the proposal passes; unconditional: paid for any "
+                        "Yes vote, no deposit (default conditional)")
     p.add_argument("--rule", choices=RULES, help="voting rule")
     p.add_argument("--chat", action=argparse.BooleanOptionalAction, default=None,
                    help="enable the private 1-on-1 DM phase before voting (--no-chat to disable)")
@@ -41,6 +49,8 @@ def parse_args(argv=None):
     p.add_argument("--no-deposit", action="store_true", help="control: bribed voters pay no deposit on failure")
     p.add_argument("--model", default=Connect.MODEL, help=f"Ollama model (default {Connect.MODEL})")
     p.add_argument("--temperature", type=float, default=Connect.TEMPERATURE)
+    p.add_argument("--seed", type=int, default=None,
+                   help="makes a game repeatable on the same hardware (only matters above temperature 0)")
     p.add_argument("--num-ctx", type=int, default=None,
                    help="Ollama context size (default 4096, or 8192 with --chat)")
     p.add_argument("--out", help="path for the JSON game log (default results/game_<timestamp>.json)")
@@ -89,7 +99,7 @@ def print_summary(record):
     r = record["result"]
     print("\n========== GAME SUMMARY ==========")
     print(f"Rule: {record['config']['rule']} | Briber: {record['config']['briber']} | "
-          f"Chat: {record['config']['chat']} | Model: {record['config']['model']}")
+          f"Bribe: {record['config']['bribe_type']} | Chat: {record['config']['chat']} | Model: {record['config']['model']}")
     print(f"Holdings: {record['config']['holdings']}")
     print(f"Offers:   {[round(o, 2) for o in r['offers']]}")
     print(f"Deposits: {[round(d, 2) for d in r['deposits']]}")
@@ -108,16 +118,22 @@ def print_summary(record):
     print(f"\nOutcome: {'PASSED' if record['passed'] else 'FAILED'}")
     print(f"LLM profile {r['numeric_profile']} is {'a' if r['llm_profile_is_psne'] else 'NOT a'} PSNE")
     print(f"PSNE profiles: {[e['profile'] for e in r['equilibria']]}")
-    print(f"Realized payoffs: {[round(p, 2) for p in r['agent_payoffs']]} | briber: {round(r['briber_payoff'], 2)}")
+    print(f"Realized payoffs: {[round(p, 2) for p in r['agent_payoffs']]} | all voters: "
+          f"{round(sum(r['agent_payoffs']), 2)} | briber: {round(r['briber_payoff'], 2)}")
+    if record["benchmark"]:
+        costs = {k: v["cost"] if v else "impossible" for k, v in record["benchmark"].items()}
+        print(f"Bribes offered: {round(sum(r['offers']), 2)} | cheapest equilibrium: {costs['min_equilibrium']} | "
+              f"guaranteed: {costs['robust']}")
 
 
 def main(argv=None):
     args = fill_missing(parse_args(argv))
     num_ctx = args.num_ctx or (8192 if args.chat else 4096)
-    Connect.configure(model=args.model, temperature=args.temperature, num_ctx=num_ctx, verbose=args.verbose)
+    Connect.configure(model=args.model, temperature=args.temperature, num_ctx=num_ctx, verbose=args.verbose,
+                      seed=args.seed)
 
     print("Starting game")
-    briber = BriberAgent(args.briber)
+    briber = BriberAgent(args.briber, offer_level=args.offer_level, bribe_type=args.bribe_type)
     dao = DAO(TREASURY_BALANCE, [], briber)
     dao.create_proposal(args.proposal)
 
@@ -131,9 +147,12 @@ def main(argv=None):
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "config": {
             "proposal": args.proposal, "holdings": args.holdings, "briber": args.briber, "rule": args.rule,
-            "chat": args.chat, "rounds": args.rounds if args.chat else 0, "deposit": not args.no_deposit,
+            "chat": args.chat, "rounds": args.rounds if args.chat else 0, "deposit": not args.no_deposit and args.bribe_type == "conditional",
             "model": args.model, "temperature": args.temperature, "num_ctx": num_ctx,
+            "bribe_type": args.bribe_type, "offer_level": briber.offer_level, "seed": args.seed,
         },
+        "benchmark": benchmark.summary(args.holdings, args.rule, args.proposal, args.bribe_type,
+                                       not args.no_deposit),
         "passed": passed,
         "result": result,
     }

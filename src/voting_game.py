@@ -14,11 +14,14 @@ import numpy as np
 from itertools import product
 
 class VotingGame:
-    def __init__(self, holdings, bribe_offers, proposal, bribe_deposits):
+    def __init__(self, holdings, bribe_offers, proposal, bribe_deposits, bribe_type="conditional"):
         self.holdings = holdings
         self.bribe_offers = bribe_offers
         self.proposal = proposal
         self.bribe_deposits = bribe_deposits
+        # conditional: a Yes vote is paid only if the proposal passes, and forfeits the deposit if it fails.
+        # unconditional: a Yes vote is paid whether or not the proposal passes (no deposit).
+        self.bribe_type = bribe_type
     
     def payoff_eval(self, game, voting_profile):
         V = sum(game.holdings)
@@ -31,8 +34,13 @@ class VotingGame:
             if proposal_outcome: #passed
                 #a = voting_profile
                 agent_payoffs.append(voting_profile[i]*offers[i]-game.proposal.amount*(game.holdings[i]/V))
+            elif game.bribe_type == "unconditional":
+                agent_payoffs.append(voting_profile[i]*offers[i])
             else:
                 agent_payoffs.append(-1*voting_profile[i]*game.bribe_deposits[i])
+
+        if not proposal_outcome and game.bribe_type == "unconditional":
+            return voting_profile,agent_payoffs,-sum([a*b for a,b in zip(offers, voting_profile)])
 
         briber_payoff = proposal_outcome*(game.proposal.amount-sum([a*b for a,b in zip(offers, voting_profile)]))+(1-proposal_outcome)*sum(deposit for deposit, vote in zip(game.bribe_deposits, voting_profile) if vote == 1)
         return voting_profile,agent_payoffs,briber_payoff

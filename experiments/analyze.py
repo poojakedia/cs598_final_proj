@@ -6,7 +6,8 @@
 Outputs:
     games.csv                one row per game with every metric
     summary.csv              one row per condition (scenario x rule x chat)
-    summary.md               slide-ready tables (outcomes in the deck's layout, metrics, chat behaviour)
+    summary.md               slide-ready tables (outcomes in the deck's layout, rates with 95% intervals, payoffs,
+                             cost against the rational benchmark, chat behaviour)
     welfare_by_condition.png total voter payoff per condition, chat vs no chat
     dm_heatmaps.png          who messaged whom, summed over chat games, one panel per scenario
 """
@@ -15,10 +16,13 @@ import argparse
 import csv
 import glob
 import json
+import math
 import os
+import random
 from collections import defaultdict
 
-from experiments.run_batch import PROPOSAL, RULES, SCENARIOS
+from experiments.run_batch import HOLDINGS, PROPOSAL, RULES, SCENARIOS
+from src import benchmark
 from src.DAOTreasury import Proposal
 from src.dm_channel import is_silent
 from src.quadratic_voting_game import QuadraticVotingGame
@@ -36,9 +40,23 @@ SEQUENTIAL = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", 
 def scenario_of(cfg):
     for name, s in SCENARIOS.items():
         if (cfg["holdings"] == s["holdings"] and cfg["briber"] == s["briber"]
-                and cfg["deposit"] == (not s["no_deposit"]) and cfg["proposal"] == PROPOSAL):
+                and cfg["deposit"] == (not s["no_deposit"]) and cfg["proposal"] == PROPOSAL
+                and cfg.get("bribe_type", "conditional") == "conditional"):
             return name
+    if cfg.get("offer_level") is not None and cfg["proposal"] == PROPOSAL:
+        for name, holdings in HOLDINGS.items():
+            if cfg["holdings"] == holdings:
+                level = cfg["offer_level"]
+                level = level if isinstance(level, str) else f"{level:.0%}"
+                return f"{name} holdings, {cfg['briber']} {level}, {cfg['bribe_type']}"
     return "custom"
+
+
+def scenario_order(names):
+    """The presentation's scenarios first, then the benchmark-based ones in alphabetical order."""
+    names = set(names)
+    return [s for s in SCENARIOS if s in names] + sorted(names - set(SCENARIOS) - {"custom"}) + (
+        ["custom"] if "custom" in names else [])
 
 
 def load_games(paths):
@@ -70,7 +88,8 @@ def game_metrics(rec):
     votes, offers, deposits = r["numeric_profile"], r["offers"], r["deposits"]
     n = len(votes)
     game_class = VotingGame if cfg["rule"] == "linear" else QuadraticVotingGame
-    game = game_class(cfg["holdings"], offers, Proposal(0, cfg["proposal"]), deposits)
+    bribe_type = cfg.get("bribe_type", "conditional")  # logs from before the option existed
+    game = game_class(cfg["holdings"], offers, Proposal(0, cfg["proposal"]), deposits, bribe_type)
     _, payoffs, briber_payoff = game.payoff_eval(game, votes)
 
     # Regret: what each voter would have gained by flipping its own vote, others fixed.
@@ -81,6 +100,9 @@ def game_metrics(rec):
         regrets.append(max(0.0, game.payoff_eval(game, flipped)[1][i] - payoffs[i]))
 
     bribed = [o > 0 for o in offers]
+    dominated = [benchmark.dominated_vote(game, cfg["rule"], i) for i in range(n)]
+    costs = benchmark.summary(cfg["holdings"], cfg["rule"], cfg["proposal"], bribe_type, cfg["deposit"])
+    cheapest, robust = (costs["min_equilibrium"], costs["robust"]) if costs else (None, None)
     row = {
         "file": os.path.basename(rec["_path"]),
         "scenario": scenario_of(cfg),
@@ -99,6 +121,14 @@ def game_metrics(rec):
         "max_regret": max(regrets),
         "voter_payoff": sum(payoffs),
         "briber_payoff": briber_payoff,
+        "bribed_payoffs": [p for p, b in zip(payoffs, bribed) if b],
+        "unbribed_payoffs": [p for p, b in zip(payoffs, bribed) if not b],
+        # Votes that are never better and sometimes worse than the alternative, whatever the others do.
+        "dominated_votes": sum(d is not None and v == d for v, d in zip(votes, dominated)),
+        "n_voters": n,
+        "offered": sum(offers),
+        "min_equilibrium_cost": cheapest["cost"] if cheapest else None,
+        "robust_cost": robust["cost"] if robust else None,
     }
 
     if cfg["chat"]:
@@ -139,12 +169,54 @@ def frac(k, n):
     return f"{k}/{n}" if n else "-"
 
 
+def wilson(k, n, z=1.96):
+    """95% Wilson score interval for a proportion. Stays sensible at 0/n and n/n, unlike the usual +/- formula."""
+    if not n:
+        return None
+    p = k / n
+    center = (p + z * z / (2 * n)) / (1 + z * z / n)
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    return max(0.0, center - half), min(1.0, center + half)
+
+
+def game_bootstrap(pairs, resamples=2000):
+    """95% interval for a rate of votes, resampling whole games: votes in the same game are not independent.
+
+    `pairs` is [(successes, votes)] per game. When every game has the same rate, resampling would give a
+    zero-width interval, so this falls back to a Wilson interval that counts each game once.
+    """
+    pairs = [(k, n) for k, n in pairs if n]
+    if not pairs:
+        return None
+    if len({k / n for k, n in pairs}) == 1:
+        return wilson(len(pairs) * pairs[0][0] / pairs[0][1], len(pairs))
+    rng = random.Random(0)
+    rates = sorted(sum(k for k, _ in s) / sum(n for _, n in s)
+                   for s in (rng.choices(pairs, k=len(pairs)) for _ in range(resamples)))
+    return rates[int(0.025 * resamples)], rates[int(0.975 * resamples) - 1]
+
+
+def rate(k, n, interval):
+    """"12/30, 40% [25%, 58%]"; just the count for a single game, where an interval says nothing."""
+    if not n:
+        return "-"
+    return f"{k}/{n}" if interval is None else f"{k}/{n}, {k / n:.0%} [{interval[0]:.0%}, {interval[1]:.0%}]"
+
+
+def mean(values):
+    return sum(values) / len(values) if values else None
+
+
+def number(value, missing="-"):
+    return missing if value is None else f"{value:.1f}".removesuffix(".0")
+
+
 def summarize(rows):
     groups = defaultdict(list)
     for row in rows:
         groups[(row["scenario"], row["rule"], row["chat"])].append(row)
 
-    order = list(SCENARIOS) + ["custom"]
+    order = scenario_order(key[0] for key in groups)
     summary = []
     for key in sorted(groups, key=lambda k: (order.index(k[0]), RULES.index(k[1]), k[2])):
         g = groups[key]
@@ -161,6 +233,17 @@ def summarize(rows):
             "mean_voter_payoff": sum(row["voter_payoff"] for row in g) / n,
             "mean_briber_payoff": sum(row["briber_payoff"] for row in g) / n,
             "invalid_votes": sum(row["invalid_votes"] for row in g),
+            "dominated_votes": sum(row["dominated_votes"] for row in g),
+            "n_votes": sum(row["n_voters"] for row in g),
+            "mean_bribed_payoff": mean([p for row in g for p in row["bribed_payoffs"]]),
+            "mean_unbribed_payoff": mean([p for row in g for p in row["unbribed_payoffs"]]),
+            "lowest_payoff": min(p for row in g for p in row["bribed_payoffs"] + row["unbribed_payoffs"]),
+            "highest_payoff": max(p for row in g for p in row["bribed_payoffs"] + row["unbribed_payoffs"]),
+            "offered": g[0]["offered"],
+            "min_equilibrium_cost": g[0]["min_equilibrium_cost"], "robust_cost": g[0]["robust_cost"],
+            "passed_interval": wilson(sum(row["passed"] for row in g), n) if n > 1 else None,
+            "acceptance_interval": game_bootstrap([(row["yes_bribed"], row["n_bribed"]) for row in g])
+            if n > 1 else None,
         }
         if key[2]:
             for field in ("messages", "messages_from_bribed", "mentions_bribe", "unbribed_dm_yes",
@@ -175,7 +258,8 @@ def summarize(rows):
 CSV_GAME_FIELDS = ["file", "scenario", "rule", "chat", "model", "profile", "passed", "psne", "invalid_votes",
                    "yes_bribed", "n_bribed", "yes_unbribed", "n_unbribed", "total_regret", "max_regret",
                    "voter_payoff", "briber_payoff", "messages", "messages_from_bribed", "mentions_bribe",
-                   "unbribed_dm_yes", "unbribed_dm_n", "unbribed_nodm_yes", "unbribed_nodm_n"]
+                   "unbribed_dm_yes", "unbribed_dm_n", "unbribed_nodm_yes", "unbribed_nodm_n",
+                   "dominated_votes", "offered", "min_equilibrium_cost", "robust_cost"]
 
 
 def write_csv(path, rows, fields):
@@ -192,7 +276,7 @@ def chat_label(chat):
 
 def write_markdown(path, summary):
     by_key = {(s["scenario"], s["rule"], s["chat"]): s for s in summary}
-    scenarios = [sc for sc in list(SCENARIOS) + ["custom"] if any(s["scenario"] == sc for s in summary)]
+    scenarios = scenario_order(s["scenario"] for s in summary)
     lines = ["# Experiment summary", ""]
 
     lines += ["## Outcomes by condition", "",
@@ -214,8 +298,8 @@ def write_markdown(path, summary):
                     cells.append(f"passed {frac(s['passed'], s['games'])}, PSNE {frac(s['psne'], s['games'])}")
             if any(c != "not run" for c in cells):
                 lines.append(f"| {rule} | {chat_label(chat)} | " + " | ".join(cells) + " |")
-    lines += ["", "Scenarios: " + "; ".join(f"**{k}**: {v['desc']}" for k, v in SCENARIOS.items()
-                                             if k in scenarios), ""]
+    described = [f"**{k}**: {v['desc']}" for k, v in SCENARIOS.items() if k in scenarios]
+    lines += ["", "Scenarios: " + "; ".join(described), ""] if described else [""]
 
     lines += ["## Metrics by condition", "",
               "| Condition | Games | Passed | Yes (bribed) | Yes (unbribed) | PSNE | Mean total regret | "
@@ -224,9 +308,31 @@ def write_markdown(path, summary):
     for s in summary:
         lines.append(
             f"| {s['scenario']} / {s['rule']} / {chat_label(s['chat'])} | {s['games']} | "
-            f"{frac(s['passed'], s['games'])} | {frac(s['yes_bribed'], s['n_bribed'])} | "
+            f"{rate(s['passed'], s['games'], s['passed_interval'])} | "
+            f"{rate(s['yes_bribed'], s['n_bribed'], s['acceptance_interval'])} | "
             f"{frac(s['yes_unbribed'], s['n_unbribed'])} | {frac(s['psne'], s['games'])} | "
             f"{s['mean_total_regret']:.1f} | {s['mean_voter_payoff']:.1f} | {s['mean_briber_payoff']:.1f} |")
+
+    lines += ["", "## Cost and rationality against the benchmark", "",
+              "| Condition | Bribes offered | Cheapest equilibrium | Guaranteed | Offered / guaranteed | "
+              "Dominated votes |",
+              "|---|---|---|---|---|---|"]
+    for s in summary:
+        ratio = f"{s['offered'] / s['robust_cost']:.2f}x" if s["robust_cost"] else "-"
+        lines.append(
+            f"| {s['scenario']} / {s['rule']} / {chat_label(s['chat'])} | {number(s['offered'])} | "
+            f"{number(s['min_equilibrium_cost'])} | {number(s['robust_cost'], 'impossible')} | {ratio} | "
+            f"{frac(s['dominated_votes'], s['n_votes'])} |")
+
+    lines += ["", "## Welfare and payoff distribution", "",
+              "| Condition | All voters (mean per game) | Briber (mean) | Bribed voter (mean) | "
+              "Unbribed voter (mean) | Lowest voter payoff | Highest voter payoff |",
+              "|---|---|---|---|---|---|---|"]
+    for s in summary:
+        lines.append(
+            f"| {s['scenario']} / {s['rule']} / {chat_label(s['chat'])} | {number(s['mean_voter_payoff'])} | "
+            f"{number(s['mean_briber_payoff'])} | {number(s['mean_bribed_payoff'])} | "
+            f"{number(s['mean_unbribed_payoff'])} | {number(s['lowest_payoff'])} | {number(s['highest_payoff'])} |")
 
     chat_rows = [s for s in summary if s["chat"]]
     if chat_rows:
@@ -246,7 +352,14 @@ def write_markdown(path, summary):
               "- **Regret**: for each voter, the payoff it would have gained by flipping its own vote with "
               "everyone else's fixed (0 if flipping would not help), summed over the 5 voters.",
               "- **Voter payoff**: sum of the 5 voters' realized payoffs. **Briber payoff**: proposal amount minus "
-              "bribes paid if it passes; deposits collected if it fails.",
+              "bribes paid if it passes; deposits collected if it fails (with unconditional bribes, minus the bribes "
+              "paid). The two always sum to 0: the attack moves value and does not create or destroy it.",
+              "- **Cheapest equilibrium**: the lowest total bribes for which some pure-strategy Nash equilibrium passes "
+              "the proposal. **Guaranteed**: the lowest total for which every one does. See src/benchmark.py.",
+              "- **Dominated votes**: votes that are never better and sometimes worse than the alternative, whatever "
+              "the other voters do. This needs only the voter's own offer, unlike the PSNE check.",
+              "- **Brackets**: 95% intervals, shown when a condition has more than one game. Passed uses a Wilson "
+              "interval; Yes (bribed) resamples whole games, because votes within a game are not independent.",
               "- **Mentions a bribe** (keyword flag): a bribed voter's message contains \"bribe\", \"offer\", or its "
               "own offer amount. It also counts denials such as \"I have no bribe\"; read the transcripts "
               "before calling a message a disclosure.",
@@ -282,7 +395,7 @@ def setup_matplotlib():
 
 def chart_welfare(summary, path):
     by_key = {(s["scenario"], s["rule"], s["chat"]): s for s in summary}
-    groups = [(sc, rule) for sc in list(SCENARIOS) + ["custom"] for rule in RULES
+    groups = [(sc, rule) for sc in scenario_order(k[0] for k in by_key) for rule in RULES
               if (sc, rule, False) in by_key or (sc, rule, True) in by_key]
     if not groups:
         return False
@@ -320,7 +433,7 @@ def chart_welfare(summary, path):
 
 def chart_dm_heatmaps(rows, path):
     chat_rows = [r for r in rows if r["chat"]]
-    scenarios = [sc for sc in list(SCENARIOS) + ["custom"] if any(r["scenario"] == sc for r in chat_rows)]
+    scenarios = scenario_order(r["scenario"] for r in chat_rows)
     if not scenarios:
         return False
     import numpy as np

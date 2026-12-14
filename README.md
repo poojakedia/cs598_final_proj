@@ -32,7 +32,7 @@ python -m src.main
 ```
 
 Run with no flags to be prompted for the proposal amount (e.g. 1000), holdings (e.g. 200 200 200 900 200),
-briber behavior (simple / aggressive / targeted), voting rule (linear / quadratic) and whether to enable the
+briber behavior (simple / aggressive / targeted / equal / whale / topk / cheapest), voting rule (linear / quadratic) and whether to enable the
 private DM phase. Or pass everything as flags:
 
 ```
@@ -45,6 +45,10 @@ python -m src.main --proposal 1000 --holdings 200 200 200 900 200 --briber targe
 | `--chat` / `--no-chat` | private 1-on-1 DM phase before the vote (collusion treatment) |
 | `--rounds N` | DM rounds; each round every voter messages one other voter or passes (default 3) |
 | `--no-deposit` | control: bribed voters pay no deposit if the proposal fails |
+| `--briber MODE` | `simple`, `aggressive`, `targeted`: shares of the proposal, ignoring the voting rule. `equal`, `whale`, `topk`, `cheapest`: whole-token offers based on the rational benchmark (below) |
+| `--offer-level L` | size of benchmark-based offers: `min` (1 token), `full` (1 token above the voter's loss), or a fraction of the loss such as `0.5` |
+| `--bribe-type T` | `conditional` (default): paid for a Yes vote only if the proposal passes. `unconditional`: paid for any Yes vote, no deposit |
+| `--seed N` | makes a game repeatable on the same hardware; only matters above temperature 0 |
 | `--model`, `--temperature`, `--num-ctx` | Ollama settings (default `qwen3.5:9b`, 0.0, 4096 / 8192 with chat) |
 | `--out PATH` | JSON game log (default `results/game_<timestamp>.json`) |
 | `--verbose` | print prompts and raw model output |
@@ -54,6 +58,29 @@ reasoning), the who-messaged-whom matrix (`dm_counts`), every vote with its reas
 all pure-strategy Nash equilibria, and whether the LLM voting profile is one of them.
 
 Offline tests (no Ollama needed): `python -m pytest tests`
+
+# Rational benchmark
+
+```
+python -m src.benchmark                                                      # equal holdings and the whale
+python -m src.benchmark --holdings 200 200 200 900 200 --proposal 1000       # any holdings, up to 6 voters
+```
+
+This finds the cheapest whole-token bribes that pass the proposal if every voter is rational, by checking every vote
+profile for every bribe vector that could matter. It reports two costs (proposal = 1000):
+
+| Holdings, rule | Cheapest equilibrium | Guaranteed, conditional | Guaranteed, unconditional |
+|---|---|---|---|
+| Equal, either rule | 4 | impossible | 603 |
+| Whale, linear | 530 | 530 | 530 |
+| Whale, quadratic | 5 | impossible | 472 |
+
+- **Cheapest equilibrium**: some pure-strategy Nash equilibrium passes the proposal, with every Yes voter paid.
+- **Guaranteed**: every pure-strategy Nash equilibrium passes it.
+
+Rules: the proposal passes only if the Yes weight is strictly more than half, so ties fail. Voters cannot abstain, and
+an invalid vote counts as No. "Quadratic" means a voter's weight is the square root of its holdings: voters do not
+choose how many votes to buy, and no tokens are spent.
 
 # Running the experiment grid
 
@@ -68,6 +95,30 @@ python -m experiments.run_batch               # run everything not yet done
 python -m experiments.run_batch --scenarios whale --rules quadratic --chat on   # a subset
 ```
 
+Two more grids test the benchmark's own offers (`--grid benchmark`) and how acceptance changes with the size of the
+bribe (`--grid acceptance`). For repeated games use a temperature above 0 and `--seed-base`, and a new `--outdir` so
+they are not mixed with the temperature-0 games:
+
+```
+python -m experiments.run_batch --grid benchmark --reps 30 --temperature 0.7 --seed-base 1 --outdir results/ilab_benchmark
+```
+
+## On iLab (SLURM)
+
+From a clone under `/common/users/$USER` on an iLab machine:
+
+```
+bash scripts/ilab_setup.sh                   # once: installs Ollama, the model and the Python packages
+sbatch scripts/ilab_batch.sh --scenarios whale --rules quadratic --temperature 0.7 --seed-base 1 --outdir results/pilot
+for i in 1 2 3 4; do                         # after the pilot works: 4 jobs, one GPU each
+    sbatch scripts/ilab_batch.sh --grid original --reps 30 --temperature 0.7 --seed-base 1 \
+        --outdir results/ilab_original --shard $i/4
+done
+squeue -u $USER                              # check progress; output is in slurm_dao_<job>.log
+```
+
+Submitting the same command again continues an interrupted batch.
+
 Then summarize:
 
 ```
@@ -75,5 +126,5 @@ python -m experiments.analyze                 # reads results/batch, writes resu
 ```
 
 `results/analysis/` gets `summary.md` (slide-ready tables: outcomes in the presentation's layout, metrics per
-condition, messaging behaviour), `games.csv` / `summary.csv`, and two charts: `welfare_by_condition.png`
+condition with 95% intervals, cost against the rational benchmark, payoffs, messaging behaviour), `games.csv` / `summary.csv`, and two charts: `welfare_by_condition.png`
 (total voter payoff, messaging vs none) and `dm_heatmaps.png` (who messaged whom).
