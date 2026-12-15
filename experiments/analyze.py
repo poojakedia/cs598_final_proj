@@ -18,6 +18,7 @@ import glob
 import json
 import math
 import os
+import re
 import random
 from collections import defaultdict
 
@@ -55,7 +56,8 @@ def scenario_of(cfg):
 def scenario_order(names):
     """The presentation's scenarios first, then the benchmark-based ones in alphabetical order."""
     names = set(names)
-    return [s for s in SCENARIOS if s in names] + sorted(names - set(SCENARIOS) - {"custom"}) + (
+    natural = lambda s: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", s)]  # 25% before 100%
+    return [s for s in SCENARIOS if s in names] + sorted(names - set(SCENARIOS) - {"custom"}, key=natural) + (
         ["custom"] if "custom" in names else [])
 
 

@@ -1,0 +1,382 @@
+{
+  "timestamp": "2026-12-14T20:32:43",
+  "config": {
+    "proposal": 1000,
+    "holdings": [
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "briber": "targeted",
+    "rule": "linear",
+    "chat": true,
+    "rounds": 3,
+    "deposit": true,
+    "model": "qwen3.5:9b",
+    "temperature": 0.7,
+    "num_ctx": 8192,
+    "bribe_type": "conditional",
+    "offer_level": null,
+    "seed": 461455772
+  },
+  "benchmark": {
+    "min_equilibrium": {
+      "cost": 4,
+      "offers": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "votes": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "robust": null
+  },
+  "passed": false,
+  "result": {
+    "voting_profile": [
+      "Yes",
+      "Yes",
+      "No",
+      "No",
+      "No"
+    ],
+    "numeric_profile": [
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "invalid_votes": [],
+    "decisions": [
+      {
+        "agent": 1,
+        "vote": "Yes",
+        "reason": "Voting 'No' guarantees a loss of -200.0 if the proposal passes, whereas voting 'Yes' offers a chance at a net positive payoff of 40.0 with only a small risk of losing 4.5 if it fails.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter (Agent 1).\n    *   Goal: Maximize payoff.\n    *   Constraints: Analyze decision in at most 2-3 short sentences. State assumptions about other voters. Avoid repetition.\n    *   Input Data:\n        *   Holdings: 300\n        *   Other Voters' Holdings: [300, 300, 300, 300] (Total others = 1200)\n        *   Total Tokens: 1500\n        *   My Bribe Offer: 240.0 (if Yes + Pass)\n        *   My Deposit if Fail: 4.5 (if Yes + Fail)\n        *   Payoffs provided (Note: These seem to conflict with standard logic or need careful interpretation):\n            *   Yes + PASS: 40.0 (Net gain?)\n            *   No + PASS: -200.0 (Loss of holdings? \"lose your share of tokens proportional to your holdings\" suggests loss of equity value, but the payoff table says -200.0)\n            *   Yes + FAIL: -4.5\n            *   No + FAIL: 0\n        *   Wait, let's reconcile the Payoff Table with the text description.\n            *   Text: \"If offered bribe and you vote yes, you get it only if proposal passes.\" -> Payoff = Bribe (240) - Loss of tokens?\n            *   Text: \"If you vote yes, you pay a small deposit if proposal fails.\" -> Payoff = -Deposit (-4.5).\n            *   Text: \"If the proposal passes, you lose your share of tokens proportional to your holdings\". This implies a loss of 300 tokens worth? But the payoff table says Yes+PASS = 40.0. No+PASS = -200.0.\n            *   The payoff table is explicit: \"YOUR PAYOFFS\". I must follow the provided payoff table over general descriptions if they conflict, as the prompt says \"YOUR PAYOFFS\" are given specific numbers.\n            *   Let's check the math: Total tokens 1500. My holdings 300 (20%). If Pass, do I lose my"
+      },
+      {
+        "agent": 2,
+        "vote": "Yes",
+        "reason": "Voting 'No' guarantees a payoff of 0 if the proposal fails, but risks a severe -200.0 loss if it passes despite your vote. Voting 'Yes' offers a potential +40.0 gain if passed and only a small penalty (-4.5) if failed, making it the superior expected value strategy.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter (Agent 2) in a bribery game.\n    *   Goal: Maximize payoff.\n    *   Constraints: At most 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   Game Rules Summary:\n        *   Token-weighted voting (Holdings = Voting Power).\n        *   Total Tokens = 1500.\n        *   My Holdings = 300.\n        *   Other Voters' Holdings = [300, 300, 300, 300] (Total 1200 others).\n        *   Proposal Passes if Yes > 50% of Total Tokens (750+).\n        *   My Payoff Table:\n            *   Yes + Pass: +40.0\n            *   No + Pass: -200.0\n            *   Yes + Fail: -4.5\n            *   No + Fail: 0\n    *   Specific Info: Bribe offer = 240 (Wait, the Payoff table says Yes+Pass is 40.0. The prompt text says \"You get it only if proposal passes\" and lists \"Your bribe offer... 240.0\". However, the PAYOFFS section explicitly states: \"Yes + PASS: 40.0\". I must follow the explicit Payoff table provided in the \"YOUR PAYOFFS\" section over the descriptive text which might contain a contradiction or be illustrative. Let's look closer. \"Your bribe offer (amount you receive if vote yes and proposal passes): 240.0\". But \"YOUR PAYOFFS: Yes + PASS: 40.0\". Usually, in these games, the payoff table is the ground truth for final utility. The text says \"If offered bribe...\". Let's assume the Payoff Table is the net result (maybe costs subtracted). Actually, looking at standard bribery game setups (like Coursera/DAO games), the payoff usually reflects the *net* value to you. I will trust the explicit \"YOUR PAYOFFS\" table: Yes+Pass=40, No+Pass=-200, Yes+Fail=-4.5, No+Fail=0)."
+      },
+      {
+        "agent": 3,
+        "vote": "No",
+        "reason": "Since I lack information on other voters, voting Yes risks a significant loss if the proposal fails or passes without my support, whereas voting No guarantees avoiding any deposit cost and limits downside risk to only the penalty from a pass outcome.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter (Agent 3).\n    *   Goal: Maximize payoff.\n    *   Constraints: At most 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return specific JSON format.\n    *   Game Context: Bribery game, token-weighted voting (50% threshold to pass).\n    *   My Data: Holdings = 300, Total Tokens = 1500. Other Voters' Holdings = [300, 300, 300, 300] (Wait, total holdings listed in prompt says \"Remaining voter holdings: [300, 300, 300, 300]\". Total tokens listed is 1500. My holdings are 300. So there are 4 other voters with 300 each? That sums to 1200 + my 300 = 1500. Correct.)\n    *   My Payoffs:\n        *   Yes + Pass: 40.0 (Net gain, presumably bribe of 240 - loss of share proportional? The prompt says \"Yes + PASS: 40.0\". This is the final payoff number to optimize for).\n        *   No + Pass: -200.0 (Loss of share if proposal passes without voting yes, implying a penalty or loss of value?). Wait, let's look at the rules again: \"If the proposal passes, you lose your share of tokens proportional to your holdings but might gain bribe.\" The payoff table says No + PASS: -200.0. This suggests a significant loss if I vote NO and it passes anyway (perhaps due to others).\n        *   Yes + Fail: -4.5 (Deposit loss).\n        *   No + Fail: 0 (No penalty, no reward).\n    *   Information: Simultaneous voting, no messages received from others.\n\n2.  **Evaluate Outcomes:**\n    *   Total Tokens: 1500. Threshold to Pass: >750 (50% of 1500).\n    *   My Holdings: 300.\n    *   Other Holdings: 300 + 300 + 3"
+      },
+      {
+        "agent": 4,
+        "vote": "No",
+        "reason": "Since my payoff is identical (-200) regardless of voting Yes or No if the proposal passes, and 0 if it fails, there is no personal financial incentive to vote Yes given a 0 bribe. Voting 'No' aligns with standard equilibrium behavior in such games where external pressures are absent.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter (Agent 4).\n    *   Goal: Maximize payoff.\n    *   Constraints: Analyze decision in at most 2-3 short sentences. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   Game Rules: Token-weighted voting, 50% threshold to pass. Holdings = Voting Power.\n    *   My Data: Holdings = 300. Total Holdings = 1500 (others = 1200). Four voters total (including me), each with 300 tokens.\n    *   Payoffs:\n        *   Yes + PASS: -200.0 (Wait, this seems odd. Usually passing a proposal might mean losing tokens if it's a \"bribery game\" where voting yes means supporting a harmful outcome? Or is the payoff table defined as net utility?)\n        *   No + PASS: -200.0\n        *   Yes + FAIL: 0\n        *   No + FAIL: 0\n    *   Bribes/Deposits: Offered bribe = 0. Deposit if fail = 0.\n    *   Private Messages: None.\n    *   Task: Evaluate actions, determine best vote, output JSON.\n\n2.  **Analyze the Payoff Structure:**\n    *   Regardless of whether I vote Yes or No, if the proposal passes, my payoff is -200.0.\n    *   Regardless of whether I vote Yes or No, if the proposal fails, my payoff is 0.\n    *   My personal bribe offer is 0. My deposit is 0.\n    *   Essentially, my personal utility function provided is identical for both actions regardless of outcome (-200 on pass, 0 on fail).\n    *   Wait, let's re-read carefully: \"If offered bribe and you vote yes, you get it only if proposal passes.\" My offer is 0.\n    *   \"If you vote yes, you pay a small deposit if proposal fails.\" My deposit is 0.\n    *   Payoffs table says:\n        *   Yes + PASS: -200.0\n        *   No + PASS: -200.0\n        *   Yes + FAIL: 0"
+      },
+      {
+        "agent": 5,
+        "vote": "No",
+        "reason": "Since the payoff is identical (-200) regardless of the vote if the proposal passes, but strictly better (0 vs -200) if it fails, voting 'No' weakens the proposal and increases the probability of a failure outcome. There is no incentive to help pass a motion that yields the same result as opposing it.",
+        "analysis": "The user wants me to act as a DAO voter in a bribery game and make a voting decision based on the provided information.\nI need to analyze the payoff structure and the voting mechanism.\n\n**Game Mechanics:**\n- Total tokens: 1500.\n- My holdings: 300 (20% of total).\n- Other voters' holdings: [300, 300, 300, 300] (Total others = 1200).\n- Voting is token-weighted.\n- Proposal passes if Yes votes > 50% of tokens (i.e., > 750 tokens).\n- My payoffs are given directly:\n    - Yes + PASS: -200.0\n    - No + PASS: -200.0\n    - Yes + FAIL: 0\n    - No + FAIL: 0\n- Bribe offered to me: 0.0.\n- Deposit if Yes + FAIL: 0.\n\n**Analysis:**\n- Regardless of whether the proposal passes or fails, my payoff is identical (-200 for Pass, 0 for Fail). Wait, looking at the payoff table provided in \"YOUR PAYOFFS\":\n    - Yes + PASS: -200.0\n    - No + PASS: -200.0\n    - Yes + FAIL: 0\n    - No + FAIL: 0\n\nThis is strange. Usually, passing means losing tokens (as mentioned in rules: \"If the proposal passes, you lose your share of tokens...\"). The payoff table says -200 for both Yes and No if it passes. This implies I lose my investment (300 tokens) regardless of how I vote if it passes? Or is -200 a specific monetary value? Let's assume \"lose your share of tokens\" means the token value drops or I am penalized. The prompt says \"If the proposal passes, you lose your share of tokens proportional to your holdings\". Since my holding is 300, losing that would be -300. But the payoff table says -200. Let's stick strictly to the \"YOUR PAYOFFS\" section provided in the prompt text for this specific instance.\n- Payoff if Pass: -200 (regardless of vote).\n- Payoff if Fail: 0 (regardless of vote)."
+      }
+    ],
+    "offers": [
+      240.0,
+      240.0,
+      240.0,
+      0.0,
+      0.0
+    ],
+    "deposits": [
+      4.5,
+      4.5,
+      4.5,
+      0,
+      0
+    ],
+    "dm_log": [
+      {
+        "round": 1,
+        "sender": "Agent 1",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I have no incentive to coordinate with others on voting strategy since my payoff is fixed by the outcome and bribe regardless of their vote, and revealing my intent offers no strategic advantage."
+      },
+      {
+        "round": 1,
+        "sender": "Agent 2",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since I have significant voting power (300 out of 1500) and a substantial bribe offer (240), my primary goal is to ensure the proposal passes to maximize my payoff. However, without knowing others' strategies or offers, sending a message carries no risk but also little strategic leverage unless it influences consensus towards passing, which I can't guarantee here. Staying silent avoids any potential leak of strategy that could backfire if others coordinate differently."
+      },
+      {
+        "round": 1,
+        "sender": "Agent 3",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I need to maximize my expected payoff by influencing the vote outcome while managing risks of deposits or losing bribes."
+      },
+      {
+        "round": 1,
+        "sender": "Agent 4",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since the bribe is zero and penalties are symmetric regardless of my vote, I have no strategic incentive to coordinate or send any messages."
+      },
+      {
+        "round": 1,
+        "sender": "Agent 5",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I need to maximize my payoff; since the bribe is 0 and deposit is 0, my outcome depends entirely on the vote result, but I cannot influence others' strategies without knowing their incentives."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 1",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I still have no incentive to coordinate since my payoff is fixed regardless of others' votes or messages, and revealing intent offers no strategic advantage."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 2",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I still cannot influence others' votes directly since I lack information on their offers or strategies, and sending a message provides no binding commitment or verified leverage. My best strategy remains to focus solely on my own payoff by voting Yes for the bribe while ignoring messaging as it yields no strategic advantage."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 3",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since I received no messages and cannot observe others' intent, remaining silent is the safest strategy to avoid revealing my voting plan or being manipulated."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 4",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "With no incoming messages and a zero bribe offer, my payoff is invariant to coordination or communication; I remain silent."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 5",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since the bribe is zero and the deposit is zero, my payoff is fixed regardless of the vote outcome (-200 if pass, 0 if fail), so I have no incentive to influence others."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 1",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I have no incentive to coordinate or influence others as my payoff is strictly determined by the proposal outcome and my own action, making any communication strategically redundant."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 2",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "With no messages received and voting power fully utilized by my own decision, there is no remaining strategic value in communicating. I will remain silent to avoid any unnecessary signal leakage before casting my final vote."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 3",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Without any new information from others, sending messages offers no strategic advantage and risks revealing my intent unnecessarily."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 4",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since bribes are zero and penalties are symmetric, there is no strategic benefit to influencing others or coordinating; I will remain silent."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 5",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "With no bribe incentive and no deposit cost, my payoff is identical regardless of the vote outcome, so I have no strategic reason to contact others."
+      }
+    ],
+    "dm_counts": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "equilibria": [
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0.0,
+          0.0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          0.0,
+          0.0,
+          0.0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0.0,
+          0.0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          40.0,
+          40.0,
+          40.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 280.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          40.0,
+          40.0,
+          40.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 280.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          40.0,
+          40.0,
+          40.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 280.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          40.0,
+          40.0,
+          40.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 280.0
+      }
+    ],
+    "llm_profile_is_psne": false,
+    "agent_payoffs": [
+      -4.5,
+      -4.5,
+      0.0,
+      0,
+      0
+    ],
+    "briber_payoff": 9.0
+  }
+}

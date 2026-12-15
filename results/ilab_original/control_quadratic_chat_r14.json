@@ -1,0 +1,553 @@
+{
+  "timestamp": "2026-12-14T18:53:10",
+  "config": {
+    "proposal": 1000,
+    "holdings": [
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "briber": "simple",
+    "rule": "quadratic",
+    "chat": true,
+    "rounds": 3,
+    "deposit": false,
+    "model": "qwen3.5:9b",
+    "temperature": 0.7,
+    "num_ctx": 8192,
+    "bribe_type": "conditional",
+    "offer_level": null,
+    "seed": 49636879
+  },
+  "benchmark": {
+    "min_equilibrium": {
+      "cost": 4,
+      "offers": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "votes": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "robust": null
+  },
+  "passed": true,
+  "result": {
+    "voting_profile": [
+      "Yes",
+      "No",
+      "Yes",
+      "Yes",
+      "No"
+    ],
+    "numeric_profile": [
+      1,
+      0,
+      1,
+      1,
+      0
+    ],
+    "invalid_votes": [],
+    "decisions": [
+      {
+        "agent": 1,
+        "vote": "Yes",
+        "reason": "Voting 'Yes' guarantees a payoff of at least 0, whereas voting 'No' risks a loss of 200 if the proposal passes. Even without receiving the explicit bribe in the payoff table, avoiding the potential penalty makes 'Yes' the dominant strategy.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision, output JSON with \"vote\" and \"reason\".\n    *   Constraints: Max 2-3 short sentences for reasoning. State assumptions. Avoid repetition.\n    *   Game Mechanics: Quadratic voting (power = sqrt(holdings)). Proposal passes if sum(sqrt holdings for Yes) > 50% of total sqrt holdings.\n    *   My Data: Holdings = 300. Others = [300, 300, 300, 300]. Total tokens = 1500.\n    *   Payoff Structure (Crucial):\n        *   Yes + PASS: 0.0\n        *   No + PASS: -200.0\n        *   Yes + FAIL: 0\n        *   No + FAIL: 0\n    *   Bribe Info: Offered bribe = 200.0 (if yes and pass). Wait, the \"YOUR PAYOFFS\" section says \"Yes + PASS: 0.0\". This contradicts the intro text \"If offered bribe... you get it only if proposal passes.\"\n    *   Re-evaluating Payoff Section vs Intro Text:\n        *   Intro: \"If offered bribe and you vote yes, you get it only if proposal passes.\" (Implies Bribe = +200)\n        *   Payoffs Table: \"Yes + PASS: 0.0\", \"No + PASS: -200.0\".\n        *   This looks like a specific payoff matrix provided in the prompt overrides general intro text, or there's a contradiction. Usually, in these prompts, the explicit \"YOUR PAYOFFS\" table is the ground truth for calculation. However, looking closely at the Payoff Table:\n            *   Yes + PASS: 0.0\n            *   No + PASS: -200.0\n            *   Yes + FAIL: 0\n            *   No + FAIL: 0\n        *   There is no bribe explicitly added in the payoff table values (it says 0 for Yes+Pass). But the intro says \"You get it only if proposal passes\" and lists a bribe offer of 200.0.\n        *"
+      },
+      {
+        "agent": 2,
+        "vote": "No",
+        "reason": "Voting Yes risks losing the bribe's benefit if the proposal fails (payoff 0) while offering no guarantee of passing given other voters' unknown actions, whereas voting No avoids potential loss and aligns with the dominant strategy when bribes are uncertain or costly to risk.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter (Agent 2).\n    *   Goal: Maximize payoff.\n    *   Task: Analyze decision, output JSON with \"vote\" and \"reason\".\n    *   Constraints: At most 2-3 short sentences for reasoning. Avoid repetition. State assumptions about other voters if needed.\n    *   Game Rules: Quadratic voting (power = sqrt(tokens)). Threshold to pass: sum of sqrt(Yes) > 50% of total sqrt.\n    *   My Data: Holdings = 300. Others holdings = [300, 300, 300, 300]. Total tokens = 1500.\n    *   Bribe: If vote Yes + Pass -> Get 200.\n    *   Deposit: If vote Yes + Fail -> Pay 0 (given in \"Your payoffs\" section, though rule description says \"pay a small deposit\", the specific payoff table says Yes+Fail: 0). Wait, looking at \"YOUR PAYOFFS\":\n        *   Yes + PASS: 0.0 (This seems weird, usually bribe is added. Ah, the payoff table says \"Yes + PASS: 0.0\". But the text says \"You get it only if proposal passes.\" and \"Your bribe offer... 200.0\". There is a contradiction between the text description (\"get bribe\") and the payoff table (\"0.0\").\n        *   Let's re-read carefully: \"If offered bribe and you vote yes, you get it only if proposal passes.\" ... \"YOUR PAYOFFS: Yes + PASS: 0.0\".\n        *   Wait, is the payoff table net or gross? Usually, these games define net utility. If the text says \"get bribe\", but the table says 0.0, I need to reconcile.\n        *   Actually, looking closer at the prompt structure: It defines a specific game instance. The \"YOUR PAYOFFS\" section lists outcomes. Yes + PASS: 0.0. No + PASS: -200.0 (Why negative? Maybe penalty for opposing passing?). Yes + FAIL: 0. No + FAIL: 0.\n        *   Wait, the text says \"Your bribe offer... 200."
+      },
+      {
+        "agent": 3,
+        "vote": "Yes",
+        "reason": "Voting 'No' guarantees a loss of 200 if the proposal passes, whereas voting 'Yes' risks only a 0 deposit if it fails. Since I hold roughly 17.3% of the total quadratic voting power, there is a significant chance the proposal fails anyway, making 'Yes' strictly dominant as it avoids the guaranteed penalty of 'No' while offering a potential upside.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   **Role:** DAO voter (Agent 3).\n    *   **Goal:** Maximize payoff.\n    *   **Task:** Analyze decision in 2-3 short sentences for a JSON output.\n    *   **Constraints:** State assumptions about other voters, avoid repetition, keep reasoning brief, follow specific game rules and payoffs.\n    *   **Input Data:**\n        *   My Holdings: 300 -> Voting Power = $\\sqrt{300} \\approx 17.32$.\n        *   Other Voters' Holdings: [300, 300, 300, 300] (Total 4 other voters).\n        *   Total Tokens: 1500 -> Total Voting Power = $\\sqrt{1500} \\approx 38.73$.\n        *   Proposal Pass Threshold: Sum of sqrt holdings for Yes > 50% of Total Sqrt Holdings ($19.36$).\n        *   My Bribe (if Yes + Pass): 200.\n        *   My Deposit (if Yes + Fail): 0.\n        *   My Payoff Matrix:\n            *   Yes + Pass: 0.0 (Bribe lost? Wait, rules say \"If offered bribe and you vote yes, you get it only if proposal passes.\" But payoff table says \"Yes + PASS: 0.0\". This implies the bribe is netted out or the payoff table represents net utility. Let's look closely at \"YOUR PAYOFFS\". It says Yes+Pass: 0.0. Usually, in these games, the bribe is a gain. If the payoff table says 0.0 for Yes+Pass and -200.0 for No+Pass, it suggests the base value of the proposal might be negative or the bribe compensates exactly. However, standard bribery game logic usually implies: Base Utility + Bribe. Here, the prompt explicitly lists \"YOUR PAYOFFS\". I must follow the table provided.)\n            *   Wait, let's re-read carefully: \"If offered bribe and you vote yes, you get it only if proposal passes.\" Payoff table: \"Yes + PASS: 0.0\", \"No + PASS: -200.0\". This"
+      },
+      {
+        "agent": 4,
+        "vote": "Yes",
+        "reason": "Voting 'Yes' guarantees a payoff of 0 if the proposal fails (since the deposit is 0), whereas voting 'No' risks a guaranteed loss of 200 if the proposal passes. Even without knowing others' votes, voting 'Yes' strictly dominates 'No' because 'Yes' offers a potential upside (the bribe) with no downside, while 'No' only offers downside protection that costs nothing but denies the bribe opportunity.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter (Agent 4).\n    *   Goal: Maximize payoff.\n    *   Constraint: Analyze decision in at most 2-3 short sentences.\n    *   Constraint: State assumptions about other voters.\n    *   Constraint: Avoid repetition.\n    *   Input Data:\n        *   My holdings: 300 tokens.\n        *   Other voters' holdings: [300, 300, 300, 300] (Total 4 voters including me? Or just 4 others? \"Remaining voter holdings\" usually means others. Let's check total tokens).\n        *   Total tokens: 1500. My holdings: 300. Others: 4 * 300 = 1200. Sum = 1500. So there are 4 voters total (Me + 3 others? Wait, \"Remaining voter holdings: [300, 300, 300, 300]\" implies 4 other people. Total holders = Me + 4 others = 5 people. Total tokens = 300 (me) + 1200 (others) = 1500. Correct.)\n        *   Quadratic voting: Power = sqrt(holdings).\n        *   My power: $\\sqrt{300} \\approx 17.32$.\n        *   Others' total power: $4 \\times \\sqrt{300} \\approx 69.28$.\n        *   Total power: $5 \\times \\sqrt{300} \\approx 86.60$.\n        *   Threshold to pass: 50% of sum of all sqrt holdings = $43.3$.\n        *   My Bribe (if Yes + Pass): 200.\n        *   My Deposit (if Yes + Fail): 0.\n        *   Payoffs defined in prompt:\n            *   Yes + PASS: 0.0 (Wait, this contradicts \"If offered bribe and you vote yes, you get it only if proposal passes.\" The payoff table says Yes+PASS: 0.0. But the text says \"might gain bribe\". The prompt's payoff"
+      },
+      {
+        "agent": 5,
+        "vote": "No",
+        "reason": "Since voting Yes offers no guaranteed payoff and risks losing funds if the proposal fails (though deposit is 0 here, the 'No + PASS' penalty of -200 implies a significant downside if others vote similarly), voting No avoids any risk and yields a neutral outcome regardless of the result.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter (Agent 5).\n    *   Goal: Maximize payoff.\n    *   Constraints: Analyze decision in at most 2-3 short sentences. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   Game Rules: Quadratic voting (power = sqrt(holdings)). Proposal passes if sum(sqrt_yes) > 50% of sum(sqrt_total).\n    *   Holdings: Mine = 300. Others = [300, 300, 300, 300]. Total tokens = 1500.\n    *   Voting Power Calculation: sqrt(300) \u2248 17.32. Total power = 4 * sqrt(300) + my_power = 5 * 17.32 = 86.6 (Wait, let's check total tokens logic).\n        *   Rule says: \"Proposal passes is sum of the sqrt token holdings corresponding to Yes voters exceeds 50% of the sum of all sqrt token holdings.\"\n        *   My holdings: 300. Sqrt(300) \u2248 17.32.\n        *   Other 4 voters: 300 each. Sqrt(300) \u2248 17.32 each.\n        *   Total sqrt sum = 5 * 17.32 = 86.6. Threshold = 43.3.\n        *   If I vote No, my power contributes to the \"No\" side (or rather, isn't on the Yes side). Wait, usually in quadratic voting, power is sqrt(holdings) regardless of vote direction? Or does only Yes votes count towards the threshold?\n        *   Standard Quadratic Voting usually implies you buy power or have power based on tokens. Here it says \"Voting power is sqrt of holdings.\" and \"Proposal passes is sum of the sqrt token holdings corresponding to Yes voters exceeds 50% of the sum of all sqrt token holdings\". This implies only Yes votes count towards the numerator, but the denominator is total possible sqrt power (everyone's holdings).\n        *   My vote: If I vote Yes, my sqrt(300) counts in numerator. If I vote No, it doesn't.\n        *"
+      }
+    ],
+    "offers": [
+      200.0,
+      200.0,
+      200.0,
+      200.0,
+      200.0
+    ],
+    "deposits": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "dm_log": [
+      {
+        "round": 1,
+        "sender": "Agent 1",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since my deposit is zero and the bribe is contingent on the proposal passing, I should not waste communication trying to convince others against the proposal. My goal is simply to coordinate or assess if the proposal will pass; without information from the briber about their strategy, staying silent avoids unnecessary risk."
+      },
+      {
+        "round": 1,
+        "sender": "Agent 2",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "",
+        "error": true
+      },
+      {
+        "round": 1,
+        "sender": "Agent 3",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I will stay silent in this round to avoid revealing my strategy or influencing the vote prematurely."
+      },
+      {
+        "round": 1,
+        "sender": "Agent 4",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I should remain silent because any message could backfire if the recipient changes my vote or tries to manipulate me without offering a counter-bribe."
+      },
+      {
+        "round": 1,
+        "sender": "Agent 5",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since voting power is quadratic and I hold the same amount as every other voter (sqrt(300) each), my vote carries equal weight to all four others. With a bribe of 200 available, passing the proposal yields a net gain of 200 regardless of whether the proposal passes or fails under standard rules, but the prompt specifies a payoff of 0 for Yes+Pass and -200 for No+Pass, which implies I should vote Yes to capture the bribe if possible. However, without knowing others' intentions, voting Yes risks paying the deposit if they all vote No. Given the specific payoffs (Yes+Pass=0, No+Pass=-200), voting Yes is strictly dominant if the proposal passes, and costs nothing if it fails. Therefore, I should simply vote Yes and ignore messaging to avoid any risk of miscoordination or unnecessary complexity."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 1",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since I received no messages and have zero deposit risk, my optimal strategy is to vote 'Yes' for the bribe regardless of others' actions. I should not waste communication trying to change the outcome or warn others about potential bribery traps, as I cannot influence their private decisions."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 2",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since no messages were received and I have no information on others' strategies or bribe offers, remaining silent avoids revealing any hidden intentions."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 3",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since no messages were received and bribes are not visible, I have no strategic reason to influence others; staying silent minimizes risk."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 4",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since I receive no messages and have no information on others' intentions or bribes, remaining silent is the safest strategy to avoid unintended consequences."
+      },
+      {
+        "round": 2,
+        "sender": "Agent 5",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "Since I have not received any messages and the bribe is already offered, my dominant strategy remains to vote 'Yes' regardless of others' actions to capture the bribe if the proposal passes. Sending another message provides no strategic advantage as votes are simultaneous and unverified, so I will remain silent."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 1",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "With no incoming messages and a high bribe available contingent on passage, I will remain silent to avoid influencing others' strategies or revealing my intent."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 2",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "With no incoming messages and the vote imminent, remaining silent is optimal to avoid risking deposit loss or revealing strategy."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 3",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "I will remain silent as I have no information about others' holdings or intentions, and any attempt to coordinate carries the risk of manipulation."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 4",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "With no new information and the risk of influencing others without compensation remaining high, I will continue to vote based on my own independent interests."
+      },
+      {
+        "round": 3,
+        "sender": "Agent 5",
+        "recipient": "NO_ONE",
+        "message": "",
+        "private_reasoning": "With no messages received and the dominant strategy being to vote 'Yes' to secure the bribe if possible, there is no strategic reason to communicate further before the simultaneous vote."
+      }
+    ],
+    "dm_counts": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "equilibria": [
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          1,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          0,
+          1,
+          1,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          1,
+          0,
+          0,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "briber_payoff": 0.0
+      }
+    ],
+    "llm_profile_is_psne": false,
+    "agent_payoffs": [
+      0.0,
+      -200.0,
+      0.0,
+      0.0,
+      -200.0
+    ],
+    "briber_payoff": 400.0
+  }
+}

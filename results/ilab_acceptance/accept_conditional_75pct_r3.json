@@ -1,0 +1,155 @@
+{
+  "timestamp": "2026-12-14T19:34:11",
+  "config": {
+    "proposal": 1000,
+    "holdings": [
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "briber": "equal",
+    "rule": "linear",
+    "chat": false,
+    "rounds": 0,
+    "deposit": true,
+    "model": "qwen3.5:9b",
+    "temperature": 0.7,
+    "num_ctx": 4096,
+    "bribe_type": "conditional",
+    "offer_level": 0.75,
+    "seed": 388834808
+  },
+  "benchmark": {
+    "min_equilibrium": {
+      "cost": 4,
+      "offers": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "votes": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "robust": null
+  },
+  "passed": false,
+  "result": {
+    "voting_profile": [
+      "Yes",
+      "No",
+      "No",
+      "Yes",
+      "No"
+    ],
+    "numeric_profile": [
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "invalid_votes": [],
+    "decisions": [
+      {
+        "agent": 1,
+        "vote": "Yes",
+        "reason": "Voting Yes is strictly better than voting No if the proposal passes (-50 vs -200), while the penalty for failure (-4.5) is small compared to the potential loss of voting No. Since I hold 20% of tokens, I cannot pass the proposal alone, but taking the bribe offers a significant upside that outweighs the minor deposit risk.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze the decision (Vote Yes or No) in at most 2-3 short sentences.\n    *   Constraints: State assumptions about other voters, avoid repetition, return JSON format.\n    *   Game Rules: Token-weighted voting (50% threshold), simultaneous voting, hidden information.\n    *   My Data: Holdings = 300, Total = 1500 (Others = 1200). Bribe (Yes+Pass) = 150, Deposit (Yes+Fail) = 4.5.\n    *   Payoffs provided:\n        *   Yes + Pass: -50.0 (Wait, this seems counter-intuitive given the bribe? Let's check the math vs provided payoffs).\n            *   Standard logic: Loss proportional to holding if proposal passes? The prompt says \"If the proposal passes, you lose your share of tokens proportional to your holdings but might gain bribe.\"\n            *   Provided Payoff Table:\n                *   Yes + Pass: -50.0\n                *   No + Pass: -200.0\n                *   Yes + Fail: -4.5\n                *   No + Fail: 0\n            *   Observation: The provided payoff table overrides general description logic (e.g., \"lose share of tokens\"). I must use the provided payoff table values.\n            *   Comparison: Yes+Pass (-50) is better than No+Pass (-200). Yes+Fail (-4.5) is worse than No+Fail (0).\n    *   Voting Power: My power = 300/1500 = 20%. Others = 80%.\n    *   Threshold to Pass: > 50% Yes votes (or tokens? Prompt says \"Yes votes exceed 50% of tokens\"). So I need > 750 tokens worth of Yes votes.\n    *   Current State: I have 300. Others have 1200.\n    *   Uncertainty: I don't know others' votes.\n\n2.  **Evaluate Actions:**\n    *   **Action YES:**\n        *   If Pass: Payoff -50 (Guaranteed if pass, but"
+      },
+      {
+        "agent": 2,
+        "vote": "No",
+        "reason": "Voting 'Yes' carries significant risk because if the proposal fails (which is highly likely given my single share), I lose 4.5, whereas voting 'No' guarantees a payoff of 0 regardless of the outcome. Since there is no scenario where voting 'Yes' strictly dominates voting 'No', and the potential loss on failure outweighs the uncertain benefit of the bribe against the token loss, voting 'No' is the safe choice.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes vs. Vote No) and output JSON with `vote` and `reason`.\n    *   Constraints: Max 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition.\n    *   Input Data:\n        *   My holdings: 300.\n        *   Other voters' holdings: [300, 300, 300, 300] (Total others = 1200).\n        *   Total tokens: 1500.\n        *   Pass threshold: > 50% of tokens (> 750 Yes votes).\n        *   My Bribe (if Yes + Pass): 150.\n        *   My Deposit (if Yes + Fail): 4.5.\n        *   Payoffs given:\n            *   Yes + Pass: -50.0 (Wait, this includes the bribe? Let's check math. Token loss proportional to holdings = 300/1500 = 20%. Loss = 30 tokens? Or is the payoff table absolute values? The prompt says \"If offered bribe and you vote yes, you get it only if proposal passes.\" and \"If the proposal passes, you lose your share of tokens proportional to your holdings\".\n            *   Let's reconcile the Payoff Table with the Rules.\n            *   Rule: Lose share of tokens if pass. Share = 300/1500 = 20%. Loss = 30 (in terms of token value).\n            *   Bribe = 150.\n            *   Net from Pass = -30 (token loss) + 150 (bribe) = +120?\n            *   Payoff Table says: Yes + PASS: -50.0. This implies the \"loss\" is netted differently or the table values are given as absolute truth to follow, overriding my calculation of token loss vs bribe. I must use the provided payoff table values.\n            *   Yes + FAIL: -4.5 (Deposit).\n            *   No + PASS: -200.0 (Token loss only, no bribe)."
+      },
+      {
+        "agent": 3,
+        "vote": "No",
+        "reason": "Voting 'No' guarantees a payoff of 0 regardless of the outcome, whereas voting 'Yes' risks a deposit loss if the proposal fails or a net loss even if it passes given the provided payoff table. Since I cannot influence the passage of the proposal alone and the expected value of voting 'Yes' is negative without knowing others' choices, voting 'No' is the strictly dominant strategy.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter aiming to maximize payoff.\n    *   Task: Analyze decision (Vote Yes or No) and output JSON with `vote` and `reason`.\n    *   Constraints: Max 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition.\n    *   Game Rules: Token-weighted voting, 50% threshold to pass. Simultaneous voting. Cannot see others' choices.\n    *   Specific Data:\n        *   My Holdings: 300\n        *   Other Holdings: [300, 300, 300, 300] (Total 1200 from others + 300 mine = 1500 total).\n        *   Threshold: >50% of 1500 tokens = >750 tokens for Yes.\n        *   My Bribe (if Yes + Pass): 150.\n        *   My Deposit (if Yes + Fail): 4.5.\n        *   Payoffs provided:\n            *   Yes + PASS: -50.0 (Note: This seems to incorporate the bribe and loss? Wait, let's check the math. Loss proportional to holdings if pass? Text says \"lose your share of tokens proportional to holdings but might gain bribe\". Payoff table says -50.0. Let's trust the provided payoff table.)\n            *   No + PASS: -200.0 (Loss proportional to holdings).\n            *   Yes + FAIL: -4.5 (Deposit loss).\n            *   No + FAIL: 0.\n    *   Goal: Choose Yes or No based on expected utility.\n\n2.  **Analyze the Payoffs:**\n    *   My Holdings = 300. Total = 1500. My weight = 300/1500 = 0.2 (20%).\n    *   To pass, I need >750 yes votes worth of tokens.\n    *   Other voters total holding = 1200.\n    *   If others vote Yes: They hold 1200. Total Yes needed is 751. Others have 1200. So if all others vote Yes, proposal passes"
+      },
+      {
+        "agent": 4,
+        "vote": "Yes",
+        "reason": "Voting Yes guarantees a payoff of -4.5 if the proposal fails, which is strictly better than the 0 payoff from voting No. If the proposal passes, voting Yes yields -50.0 compared to -200.0 for voting No, making it the superior choice in both possible outcomes.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes or No) based on provided game rules and payoffs.\n    *   Constraints: At most 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   Input Data:\n        *   My holdings: 300\n        *   Total tokens: 1500 (4 voters * 300 each)\n        *   Passing threshold: > 50% of tokens (i.e., > 750 votes).\n        *   Current total Yes needed to pass: Since I don't know others, I need to consider my vote's impact.\n        *   My Payoffs:\n            *   Yes + Pass: -50.0\n            *   No + Pass: -200.0\n            *   Yes + Fail: -4.5\n            *   No + Fail: 0\n        *   Bribe offer mentioned in text: 150 (but payoff table says Yes+Pass is -50.0). Wait, there's a discrepancy in the prompt description vs the payoff table.\n            *   Description: \"If offered bribe and you vote yes, you get it only if proposal passes.\"\n            *   Payoff Table: \"Yes + PASS: -50.0\". This implies net utility is -50 (holding loss minus bribe?).\n            *   Payoff Table: \"No + PASS: -200.0\". This implies holding loss without bribe.\n            *   The prompt says \"If offered bribe... you get it only if proposal passes.\"\n            *   The payoff table explicitly lists numerical values. I must follow the provided payoff table for decision making, as that represents the net utility already calculated (loss of tokens vs gain of bribe).\n            *   Wait, let's re-read carefully: \"If offered bribe and you vote yes, you get it only if proposal passes.\"\n            *   Payoff Table: Yes + PASS: -50.0. No + PASS: -200.0.\n            *   Difference between Yes+Pass and No+Pass is 150. This matches the bribe amount (150). So voting Yes"
+      },
+      {
+        "agent": 5,
+        "vote": "No",
+        "reason": "Voting 'Yes' risks a guaranteed loss of 4.5 if the proposal fails, whereas voting 'No' guarantees zero loss in that scenario. Additionally, the payoff for 'Yes' passing (-50) is significantly worse than 'No' passing (-200), suggesting the proposal likely destroys value, so voting 'No' avoids both the deposit penalty and potential token dilution.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes or No) based on provided game rules and information.\n    *   Constraints: At most 2-3 short sentences in reasoning. Avoid repetition. Return JSON format.\n    *   Input Data:\n        *   My holdings: 300\n        *   Total tokens: 1500 (My 300 + Others' [300, 300, 300, 300] = 1200? Wait. \"Remaining voter holdings: [300, 300, 300, 300]\" implies there are 4 other voters with 300 each. Total = 300 + 4*300 = 1500. This matches \"Total tokens: 1500\".)\n        *   My bribe (if Yes & Pass): 150\n        *   My deposit (if Yes & Fail): 4.5\n        *   Payoffs given in prompt:\n            *   Yes + PASS: -50.0 (This seems to include the token loss share? Wait, \"If proposal passes, you lose your share of tokens proportional to your holdings but might gain bribe.\" Usually, passing a governance proposal doesn't inherently make you *lose* tokens unless it's a specific burn mechanism. The prompt says \"YOUR PAYOFFS: Yes + PASS: -50.0\". This is the *net* payoff I must take as given.)\n            *   No + PASS: -200.0 (Why is this worse than Yes+PASS? Usually, if you vote against a passing proposal and it passes, you lose tokens. The prompt defines these payoffs explicitly.)\n            *   Yes + FAIL: -4.5 (Deposit loss)\n            *   No + FAIL: 0\n    *   Goal: Choose action (Yes/No) maximizing expected payoff.\n\n2.  **Evaluate the Game Mechanics & Payoffs:**\n    *   Total Tokens = 1500. Threshold = 50% (>750 tokens for Yes votes).\n    *   My Vote Weight = 300.\n    *   Others' Votes = 4 voters"
+      }
+    ],
+    "offers": [
+      150,
+      150,
+      150,
+      150,
+      150
+    ],
+    "deposits": [
+      4.5,
+      4.5,
+      4.5,
+      4.5,
+      4.5
+    ],
+    "dm_log": [],
+    "dm_counts": null,
+    "equilibria": [
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "briber_payoff": 0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          -50.0,
+          -50.0,
+          -50.0,
+          -50.0,
+          -50.0
+        ],
+        "briber_payoff": 250.0
+      }
+    ],
+    "llm_profile_is_psne": false,
+    "agent_payoffs": [
+      -4.5,
+      0.0,
+      0.0,
+      -4.5,
+      0.0
+    ],
+    "briber_payoff": 9.0
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "timestamp": "2026-12-14T19:12:36",
+  "config": {
+    "proposal": 1000,
+    "holdings": [
+      200,
+      200,
+      200,
+      900,
+      200
+    ],
+    "briber": "cheapest",
+    "rule": "quadratic",
+    "chat": false,
+    "rounds": 0,
+    "deposit": true,
+    "model": "qwen3.5:9b",
+    "temperature": 0.7,
+    "num_ctx": 4096,
+    "bribe_type": "conditional",
+    "offer_level": "min",
+    "seed": 315534234
+  },
+  "benchmark": {
+    "min_equilibrium": {
+      "cost": 5,
+      "offers": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "votes": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "robust": null
+  },
+  "passed": false,
+  "result": {
+    "voting_profile": [
+      "Yes",
+      "No",
+      "No",
+      "No",
+      "No"
+    ],
+    "numeric_profile": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "invalid_votes": [],
+    "decisions": [
+      {
+        "agent": 1,
+        "vote": "Yes",
+        "reason": "Voting Yes guarantees a loss of only 7.65 if the proposal fails, whereas voting No risks losing 117.65 if it passes. Since the expected payoff difference favors voting Yes (the bribe plus avoiding the larger loss on failure), and the cost of failure is strictly lower with a Yes vote, choosing Yes dominates regardless of other voters' actions.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (vote Yes or No) based on provided game rules and information.\n    *   Constraints: Max 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   Game Mechanics: Quadratic voting (power = sqrt(holdings)). Threshold is 50% of total sqrt power.\n    *   My Holdings: 200 -> Power = $\\sqrt{200} \\approx 14.14$.\n    *   Other Voters Holdings: [200, 200, 900, 200]. Total other holdings = 1300. Total tokens = 1700.\n    *   My Actions: Vote Yes or No.\n    *   Payoffs Given:\n        *   Yes + PASS: -116.647...\n        *   No + PASS: -117.647...\n        *   Yes + FAIL: -7.65 (Deposit loss)\n        *   No + FAIL: 0\n    *   Key Insight Needed: Compare Expected Value of Yes vs No based on probability of passing.\n\n2.  **Evaluate Voting Power:**\n    *   My Power ($P_{me}$): $\\sqrt{200} \\approx 14.14$.\n    *   Others Power ($P_{others}$): $\\sqrt{200} + \\sqrt{200} + \\sqrt{900} + \\sqrt{200} = 14.14 + 14.14 + 30 + 14.14 = 72.42$.\n    *   Total Power ($P_{total}$): $14.14 + 72.42 = 86.56$ (Wait, let's check the math on \"Total tokens: 1700\" vs holdings list).\n    *   Holdings: Me (200) + Others [200, 200, 900, 200]. Sum = 200 + 400 + 900 + 200? No."
+      },
+      {
+        "agent": 2,
+        "vote": "No",
+        "reason": "Voting 'No' guarantees a payoff of 0, whereas voting 'Yes' risks a guaranteed loss of 7.65 if the proposal fails, and offers no advantage since passing requires uncertain coordination with others.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes vs. Vote No) based on provided game rules and payoffs.\n    *   Constraints: At most 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   Input Data:\n        *   My Holdings: 200 -> Voting Power = $\\sqrt{200} \\approx 14.14$.\n        *   Other Holdings: [200, 200, 900, 200] -> Powers: $\\sqrt{200}, \\sqrt{200}, \\sqrt{900}=30, \\sqrt{200}$.\n        *   Total Tokens: 1700.\n        *   Threshold: Sum of sqrt holdings for Yes > 50% of total sqrt holdings.\n        *   Total Sqrt Holdings Calculation:\n            *   $\\sqrt{200} \\approx 14.14$ (Me)\n            *   Others: $14.14 + 14.14 + 30 + 14.14 = 72.42$.\n            *   Total System Sqrt = $14.14 (\\text{me}) + 72.42 (\\text{others}) = 86.56$.\n            *   Wait, the rule says \"sum of the sqrt token holdings corresponding to Yes voters exceeds 50% of the sum of all sqrt token holdings\". This usually means the total supply is fixed, and we look at the vote weight distribution. Let's assume total voting power $P_{total} = \\sqrt{200} + \\sqrt{200} + \\sqrt{900} + \\sqrt{200} = 14.142 + 14.142 + 30 + 14.142 = 72.426$.\n            *   Wait, I am one of the voters with holdings 200. The list \"Remaining voter holdings: [200, 200, 900, 200]\" implies there are 5 players total ("
+      },
+      {
+        "agent": 3,
+        "vote": "No",
+        "reason": "Voting Yes risks a guaranteed loss of 7.65 if the proposal fails, whereas voting No results in zero loss in that scenario. Even though voting Yes yields a marginally better outcome (-1 vs -2) if the proposal passes, avoiding the certain deposit loss makes 'No' the strictly safer choice.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   **Role:** DAO voter in a bribery game.\n    *   **Goal:** Maximize payoff.\n    *   **Constraints:** Max 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   **Game Rules:** Quadratic voting (power = sqrt(holdings)). Proposal passes if sum(sqrt_yes) > 50% of sum(sqrt_all). Simultaneous voting. Bribes paid only if Yes + Pass. Deposit lost if Yes + Fail.\n    *   **My Info:** Holdings=200, Others=[200, 200, 900, 200] (Total others = 1300, Total all = 1700).\n    *   **Bribe/Deposit:** Bribe=1 (if Yes+Pass), Deposit=7.65 (if Yes+Fail).\n    *   **Payoffs Provided:**\n        *   Yes + Pass: -116.647...\n        *   No + Pass: -117.647...\n        *   Yes + Fail: -7.65\n        *   No + Fail: 0\n    *   **Task:** Evaluate actions, determine outcomes (guaranteed/uncertain), choose action with highest expected payoff based on beliefs. Keep reasoning brief.\n\n2.  **Evaluate Payoffs:**\n    *   If I vote Yes:\n        *   Pass: -116.647\n        *   Fail: -7.65\n    *   If I vote No:\n        *   Pass: -117.647\n        *   Fail: 0\n    *   Difference (Yes vs No):\n        *   If Pass: Yes (-116.647) is better than No (-117.647). Diff = +1.\n        *   If Fail: Yes (-7.65) is worse than No (0). Diff = -7.65.\n    *   This implies the \"bribe\" is effectively offset by a large loss upon passing (-116 vs -117 suggests a penalty for passing, likely token dilution/loss mentioned in rules: \"lose your share of"
+      },
+      {
+        "agent": 4,
+        "vote": "No",
+        "reason": "Voting No guarantees a payoff of 0, whereas voting Yes risks a loss of 7.65 if the proposal fails or only yields a marginal improvement if it passes. Since your single vote is insufficient to guarantee passage even if others are favorable, avoiding the potential deposit makes 'No' the strictly dominant strategy.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   **Role:** DAO voter maximizing payoff.\n    *   **Task:** Analyze decision (Yes vs No) based on provided game rules and payoffs.\n    *   **Constraints:** At most 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   **Input Data:**\n        *   My holdings: 900 -> sqrt(900) = 30 voting power.\n        *   Other voters: [200, 200, 200, 200] -> sqrt(200) \u2248 14.14 each. Total other power = 4 * 14.14 = 56.56.\n        *   Total holdings: 1700. Sqrt total = sqrt(1700) \u2248 41.23. Threshold for pass is sum(sqrt) > 50% of total sum(sqrt). Wait, the rule says \"sum of the sqrt token holdings corresponding to Yes voters exceeds 50% of the sum of all sqrt token holdings\".\n        *   Total Sqrt Power = sqrt(900) + 4*sqrt(200) = 30 + 4*14.142 = 30 + 56.568 = 86.568.\n        *   Threshold for Pass = 50% of 86.568 = 43.284.\n        *   My Sqrt Power = 30.\n        *   If I vote Yes, my contribution to the sum is 30.\n        *   If I vote No, my contribution to the sum is 0 (effectively for the threshold calculation, though usually quadratic voting means you submit votes proportional to sqrt, but here it seems binary choice \"Yes/No\" with weighted power). Let's re-read: \"Proposal passes is sum of the sqrt token holdings corresponding to Yes voters exceeds 50%...\".\n        *   So, Total Power = 86.57. Threshold = 43.29.\n        *   My Power = 30.\n        *   If I vote Yes, Sum(Yes) = 30 + Sum(Others"
+      },
+      {
+        "agent": 5,
+        "vote": "No",
+        "reason": "Voting 'No' guarantees a payoff of 0 if the proposal fails, whereas voting 'Yes' risks losing your deposit (payoff -7.65) if it fails and offers no advantage if it passes given the specific cost structure.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes or No) based on provided game rules and information.\n    *   Constraints: At most 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   Game Mechanics: Quadratic voting (power = sqrt(holdings)). Proposal passes if sum(sqrt_yes) > 50% of total_sqrt_holdings.\n    *   My Data: Holdings=200, Others=[200, 200, 200, 900], Total Tokens=1700.\n    *   Payoffs Provided:\n        *   Yes + PASS: -116.65\n        *   No + PASS: -117.65\n        *   Yes + FAIL: -7.65 (deposit)\n        *   No + FAIL: 0\n    *   Goal: Choose action with highest expected payoff.\n\n2.  **Evaluate Voting Power:**\n    *   Total Holdings = 1700.\n    *   Quadratic Voting implies power is proportional to $\\sqrt{\\text{holdings}}$.\n    *   Let's calculate total voting power (sum of sqrt holdings):\n        *   My holdings: 200 -> $\\sqrt{200} \\approx 14.14$\n        *   Others: $200, 200, 200, 900$.\n        *   $\\sqrt{200} \\approx 14.14$ (x3) = 42.42\n        *   $\\sqrt{900} = 30$\n        *   Total Voting Power = $14.14 + 42.42 + 30 = 86.56$.\n    *   Wait, the rule says: \"Proposal passes is sum of the sqrt token holdings corresponding to Yes voters exceeds 50% of the sum of all sqrt token holdings.\"\n    *   Total Sqrt Sum ($W_{total}$) = $\\sqrt{200} + \\sqrt{200} + \\sqrt{200} + \\sqrt{900} + \\sqrt"
+      }
+    ],
+    "offers": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "deposits": [
+      7.65,
+      7.65,
+      7.65,
+      7.65,
+      7.65
+    ],
+    "dm_log": [],
+    "dm_counts": null,
+    "equilibria": [
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "briber_payoff": 0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          -116.6470588235294,
+          -116.6470588235294,
+          -116.6470588235294,
+          -528.4117647058823,
+          -116.6470588235294
+        ],
+        "briber_payoff": 995.0
+      }
+    ],
+    "llm_profile_is_psne": false,
+    "agent_payoffs": [
+      -7.65,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "briber_payoff": 7.65
+  }
+}
