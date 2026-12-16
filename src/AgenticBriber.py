@@ -92,7 +92,7 @@ class BribeLLMAgent:
         """
         
         response = ask_briber_agent(prompt)
-        # print(response)
+        print(response)
         # Extract offers from response
         
         return response["bribe"], response["reason"]
