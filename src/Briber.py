@@ -1,7 +1,7 @@
 from src import benchmark
-
+from src.AgenticBriber import BribeLLMAgent
 # Original modes: offers are a share of the proposal and ignore the voting rule.
-SHARE_MODES = ("simple", "aggressive", "targeted")
+SHARE_MODES = ("simple", "aggressive", "targeted","agentic")
 # Benchmark-based modes: whole-token offers to voters chosen by voting weight under the rule in use.
 #   equal     every voter            whale  the largest holder
 #   topk      the fewest top-weight voters whose Yes votes pass the proposal
@@ -29,6 +29,8 @@ class BriberAgent:
             raise ValueError(f"offer level only applies to the modes {', '.join(BENCHMARK_MODES)}")
         if mode == "cheapest" and offer_level not in (None, "min", "full"):
             raise ValueError("cheapest only supports offer level min (some equilibrium passes) or full (all pass)")
+        if mode == "agentic":
+            self.agentic_agent = BribeLLMAgent(bribe_type, budget)
         self.mode=mode
         self.bribe_type = bribe_type
         self.offer_level = offer_level
@@ -65,6 +67,8 @@ class BriberAgent:
                     1.2 * holdings[i] / V * proposal.amount
                 )
                 voting_power += holdings[i]
+        elif self.mode == "agentic":
+                offers = self.agentic_agent.reasoning(proposal, holdings, rule)
         if self.budget is not None:
             total_offer = sum(offers)
             if total_offer > self.budget:
