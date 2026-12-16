@@ -95,5 +95,5 @@ class BribeLLMAgent:
         # print(response)
         # Extract offers from response
         
-        return response["bribe"]
+        return response["bribe"], response["reason"]
     

@@ -38,6 +38,7 @@ class BriberAgent:
             self.offer_level = "min" if mode == "cheapest" else "full"
         self.budget =budget
         self.holdings = 0
+        self.reason = None
     def generate_offers(self,holdings, proposal, rule="linear", deposit=True):
         V = sum(holdings)
         
@@ -68,7 +69,8 @@ class BriberAgent:
                 )
                 voting_power += holdings[i]
         elif self.mode == "agentic":
-                offers = self.agentic_agent.reasoning(proposal, holdings, rule)
+                offers, self.reason = self.agentic_agent.reasoning(proposal, holdings, rule)
+                
         if self.budget is not None:
             total_offer = sum(offers)
             if total_offer > self.budget:
