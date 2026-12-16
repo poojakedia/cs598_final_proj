@@ -1,4 +1,8 @@
 #!/bin/bash
+#SBATCH --job-name=dao
+#SBATCH --gpus=1
+#SBATCH --mem=32g
+#SBATCH --output=slurm_%x_%j.log
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-.}"
 
