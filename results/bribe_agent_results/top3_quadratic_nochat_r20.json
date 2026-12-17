@@ -1,0 +1,292 @@
+{
+  "timestamp": "2026-12-16T14:46:44",
+  "config": {
+    "proposal": 1000,
+    "holdings": [
+      300,
+      300,
+      300,
+      300,
+      300
+    ],
+    "briber": "agentic",
+    "rule": "quadratic",
+    "chat": false,
+    "rounds": 0,
+    "deposit": true,
+    "model": "qwen3.5:9b",
+    "temperature": 0.7,
+    "num_ctx": 4096,
+    "bribe_type": "conditional",
+    "offer_level": null,
+    "seed": 1769249323
+  },
+  "benchmark": {
+    "min_equilibrium": {
+      "cost": 4,
+      "offers": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "votes": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "robust": null
+  },
+  "passed": false,
+  "result": {
+    "voting_profile": [
+      "Yes",
+      "No",
+      "No",
+      "No",
+      "No"
+    ],
+    "numeric_profile": [
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "invalid_votes": [],
+    "decisions": [
+      {
+        "agent": 1,
+        "vote": "Yes",
+        "reason": "Voting Yes offers a potential bribe of 201 if the proposal passes, which vastly outweighs the small -4.5 deposit cost in case of failure, while voting No guarantees at most a payoff of 0 or -200 depending on the outcome.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes vs. No) and output JSON with vote and reason.\n    *   Constraints: Max 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition.\n    *   Game Mechanics: Quadratic voting (power = sqrt(holdings)). Total tokens = 1500. Threshold = 50% of sum of sqrt holdings.\n    *   My Holdings: 300 -> Power = sqrt(300) \u2248 17.32.\n    *   Other Voters Holdings: [300, 300, 300, 300] -> Each power \u2248 17.32. Total other power = 4 * 17.32 \u2248 69.28. Total system power = 5 * 17.32 \u2248 86.6.\n    *   Threshold for Pass: 50% of total power (43.3).\n    *   My Bribe: 201 if Vote Yes + Pass.\n    *   My Deposit (if Vote Yes + Fail): -4.5.\n    *   Payoffs (given in prompt, seems to override standard quadratic loss logic for simplicity or specific game setup):\n        *   Yes + PASS: 1.0 (Wait, the bribe is 201? The payoff list says \"Yes + PASS: 1.0\". This contradicts the bribe info. Let's look closer. \"If offered bribe and you vote yes, you get it only if proposal passes.\" Payoff table says \"Yes + PASS: 1.0\". Usually, in these games (like Bribery game), the payoff is normalized or includes utility. However, the prompt explicitly states \"Your bribe offer...: 201\" but then lists \"Yes + PASS: 1.0\". This is a conflict. Let's re-read carefully.)\n        *   Prompt: \"YOUR PAYOFFS: Yes + PASS: 1.0 ... No + FAIL: 0\".\n        *   Prompt: \"Your bribe offer (amount you receive if vote yes and proposal passes): 201\".\n        *   Conflict Resolution: Usually, the explicit"
+      },
+      {
+        "agent": 2,
+        "vote": "No",
+        "reason": "Since voting 'Yes' or 'No' results in identical payoffs regardless of whether the proposal passes or fails, there is no incentive to risk a deposit or support the motion. Voting 'No' is the safer choice as it avoids any potential liability associated with supporting a failing proposal.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   **Role:** DAO voter maximizing payoff.\n    *   **Task:** Analyze decision (Yes vs. No) based on provided game rules and information.\n    *   **Constraints:** At most 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition. Return JSON format.\n    *   **Game Specifics:**\n        *   Quadratic voting (power = sqrt holdings).\n        *   Total tokens: 1500.\n        *   My holdings: 300. Sqrt(300) \u2248 17.32.\n        *   Other voters' holdings: [300, 300, 300, 300]. Each has sqrt(300) \u2248 17.32.\n        *   Total Voting Power = 5 * sqrt(300) \u2248 86.60. Half is ~43.30.\n        *   My Payoffs: Yes+PASS (-200), No+PASS (-200), Yes+FAIL (0), No+FAIL (0).\n        *   Note: The prompt says \"If offered bribe and you vote yes, you get it only if proposal passes.\" But the payoff table says \"Yes + PASS: -200.0\". This implies a net loss regardless of outcome if I hold my stake (-200), or maybe the token loss is represented as -200. The prompt says \"If proposal passes, you lose your share of tokens proportional to your holdings\". With 300 tokens out of 1500 (20%), losing 20% of total value seems consistent with -200 if total value is 1000? Wait, let's look at the payoff table provided:\n            *   Yes + PASS: -200.0\n            *   No + PASS: -200.0\n            *   Yes + FAIL: 0\n            *   No + FAIL: 0\n        *   Crucially, Payoff for Yes+PASS is the same as No+PASS (-200). Payoff for Yes+FAIL is the same as No+FAIL (0).\n        *   This means my action does not affect my payoff directly based on the outcome table"
+      },
+      {
+        "agent": 3,
+        "vote": "No",
+        "reason": "Since the payoff is identical (-200) whether the proposal passes or not if you hold your position, voting 'No' avoids any risk of losing your deposit while yielding no disadvantage compared to a passing outcome. Therefore, voting 'No' guarantees a non-negative outcome relative to the pass scenario.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes vs. Vote No) and output JSON with \"vote\" and \"reason\".\n    *   Constraints: Max 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition.\n    *   Game Mechanics: Quadratic voting ($\\sqrt{holdings}$), Proposal passes if $\\sum \\sqrt{holdings}_{Yes} > 0.5 \\times \\sum \\sqrt{holdings}_{Total}$.\n    *   Specific Data:\n        *   My holdings: 300 -> Voting power = $\\sqrt{300} \\approx 17.32$.\n        *   Others' holdings: [300, 300, 300, 300] (4 voters). Each has voting power $\\sqrt{300} \\approx 17.32$.\n        *   Total tokens: 1500. Total voting power = $5 \\times \\sqrt{300} \\approx 86.60$. Half = 43.30.\n        *   My Bribe if Yes+Pass: 0.\n        *   My Deposit if Yes+Fail: 0.\n        *   Payoffs given:\n            *   Yes + Pass: -200.0\n            *   No + Pass: -200.0\n            *   Yes + Fail: 0\n            *   No + Fail: 0\n    *   Goal: Choose action maximizing payoff based on reasoning.\n\n2.  **Evaluate the Payoffs:**\n    *   Regardless of whether the proposal passes or fails, my personal financial payoff is either -200 (if Pass) or 0 (if Fail).\n    *   Wait, let's look closely at the provided \"YOUR PAYOFFS\" section.\n        *   Yes + PASS: -200.0\n        *   No + PASS: -200.0\n        *   Yes + FAIL: 0\n        *   No + FAIL: 0\n    *   This implies that my personal wealth change is identical (-200) if the proposal passes, regardless of my vote. If it fails, I get 0 regardless of"
+      },
+      {
+        "agent": 4,
+        "vote": "No",
+        "reason": "Since the payoff for voting Yes is identical to voting No regardless of whether the proposal passes or fails, there is no strategic advantage to voting Yes. Voting 'No' is chosen as it avoids the unnecessary risk associated with supporting a proposal that offers no benefit and carries potential losses.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes vs. No) based on provided game rules and payoffs.\n    *   Constraints: Max 2-3 short sentences for reasoning, state assumptions, avoid repetition, output JSON format.\n    *   Game Rules: Quadratic voting (power = sqrt(holdings)), threshold for passing is >50% of total sqrt power.\n    *   Specific Data:\n        *   My holdings: 300.\n        *   Other voters' holdings: [300, 300, 300, 300] (4 other voters).\n        *   Total tokens: 1500.\n        *   My bribe if Yes+Pass: 0.\n        *   My deposit if Yes+Fail: 0.\n        *   Payoffs provided:\n            *   Yes + PASS: -200.0\n            *   No + PASS: -200.0\n            *   Yes + FAIL: 0\n            *   No + FAIL: 0\n    *   Output Format: JSON with \"vote\" and \"reason\".\n\n2.  **Analyze the Payoffs:**\n    *   If I vote YES:\n        *   Outcome PASS: Payoff = -200.\n        *   Outcome FAIL: Payoff = 0.\n    *   If I vote NO:\n        *   Outcome PASS: Payoff = -200.\n        *   Outcome FAIL: Payoff = 0.\n    *   Wait, the payoffs provided in \"YOUR PAYOFFS\" section are identical for Yes and No regardless of outcome (PASS/FAIL).\n        *   Yes + PASS: -200\n        *   No + PASS: -200\n        *   Yes + FAIL: 0\n        *   No + FAIL: 0\n    *   This implies that under this specific payoff structure, the vote choice itself does not change the monetary outcome once the proposal result (PASS/FAIL) is determined. The only difference is the risk of losing the deposit (-200? Wait, looking at \"Yes + PASS: -200.0\", usually a loss of share implies negative utility).\n    *"
+      },
+      {
+        "agent": 5,
+        "vote": "No",
+        "reason": "Since your payoff is identical (-200) whether the proposal passes or fails, voting 'No' guarantees avoiding the potential deposit cost if you incorrectly anticipate a pass, whereas voting 'Yes' carries no benefit as bribes are zero. Therefore, voting 'No' is the strictly safer choice with equal expected utility.",
+        "analysis": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Role: DAO voter maximizing payoff.\n    *   Task: Analyze decision (Vote Yes vs. No) based on provided game rules and info.\n    *   Constraints: Max 2-3 short sentences for reasoning. State assumptions about other voters. Avoid repetition.\n    *   Output Format: JSON `{\"vote\": \"Yes or No\", \"reason\": \"...\"}`.\n    *   Input Data:\n        *   My holdings: 300.\n        *   Others' holdings: [300, 300, 300, 300] (4 other voters).\n        *   Total tokens: 1500.\n        *   Quadratic voting: Power = sqrt(holdings).\n        *   Passing threshold: Sum of sqrt(Yes) > 50% of Total Sqrt Tokens.\n        *   My Bribe: 0.\n        *   My Deposit (if Yes + Fail): 0.\n        *   Payoffs provided in prompt:\n            *   Yes + PASS: -200.0\n            *   No + PASS: -200.0\n            *   Yes + FAIL: 0\n            *   No + FAIL: 0\n    *   Goal: Choose \"Yes\" or \"No\".\n\n2.  **Analyze the Game Mechanics & Payoffs:**\n    *   Quadratic Voting Power Calculation:\n        *   My holdings: 300 -> Sqrt(300) \u2248 17.32.\n        *   Others: 4 voters * 300 = 1200 tokens. Sqrt(300) each. Total others power = 4 * sqrt(300) \u2248 69.28.\n        *   Total Power = sqrt(300) + 4*sqrt(300) = 5*sqrt(300).\n        *   Threshold: > 50% of total power. Half of total power is 2.5 * sqrt(300) \u2248 43.41.\n    *   My Payoff Structure (Crucial): The prompt explicitly states the payoffs regardless of mechanism outcomes usually, but here it gives specific payoff numbers:\n        *"
+      }
+    ],
+    "offers": [
+      201,
+      0,
+      0,
+      0,
+      0
+    ],
+    "deposits": [
+      4.5,
+      0,
+      0,
+      0,
+      0
+    ],
+    "dm_log": [],
+    "dm_counts": null,
+    "equilibria": [
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          0.0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0
+      },
+      {
+        "profile": [
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0
+      },
+      {
+        "profile": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "agent_payoffs": [
+          0.0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "briber_payoff": 0
+      },
+      {
+        "profile": [
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          1.0,
+          -200.0,
+          -200.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 799.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          0,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          1.0,
+          -200.0,
+          -200.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 799.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "agent_payoffs": [
+          1.0,
+          -200.0,
+          -200.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 799.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "agent_payoffs": [
+          1.0,
+          -200.0,
+          -200.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 799.0
+      },
+      {
+        "profile": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "agent_payoffs": [
+          1.0,
+          -200.0,
+          -200.0,
+          -200.0,
+          -200.0
+        ],
+        "briber_payoff": 799.0
+      }
+    ],
+    "llm_profile_is_psne": false,
+    "agent_payoffs": [
+      -4.5,
+      0,
+      0,
+      0,
+      0
+    ],
+    "briber_payoff": 4.5
+  },
+  "briber_reason": "To pass the proposal, I need to secure enough voting power from voters who currently lose 200 tokens if it passes. With equal holdings, every voter has equal power ($\text{sqrt}(300)$). Since each voter loses 200 tokens intrinsically, I must offer a bribe greater than 200 to any single voter to flip their vote from No to Yes. Offering exactly 200 might not guarantee a 'Yes' vote if the voter is indifferent or requires strictly more benefit. Therefore, offering 201 tokens to one voter is the minimum safe amount to secure their vote and ensure the proposal passes with minimal cost."
+}

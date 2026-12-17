@@ -32,7 +32,7 @@ python -m src.main
 ```
 
 Run with no flags to be prompted for the proposal amount (e.g. 1000), holdings (e.g. 200 200 200 900 200),
-briber behavior (simple / aggressive / targeted / equal / whale / topk / cheapest), voting rule (linear / quadratic) and whether to enable the
+briber behavior (simple / aggressive / targeted / equal / whale / topk / cheapest / agentic), voting rule (linear / quadratic) and whether to enable the
 private DM phase. Or pass everything as flags:
 
 ```
@@ -125,6 +125,5 @@ Then summarize:
 python -m experiments.analyze                 # reads results/batch, writes results/analysis
 ```
 
-`results/analysis/` gets `summary.md` (slide-ready tables: outcomes in the presentation's layout, metrics per
-condition with 95% intervals, cost against the rational benchmark, payoffs, messaging behaviour), `games.csv` / `summary.csv`, and two charts: `welfare_by_condition.png`
+`results/analysis/` gets `summary.md`, `games.csv` / `summary.csv`, and two charts: `welfare_by_condition.png`
 (total voter payoff, messaging vs none) and `dm_heatmaps.png` (who messaged whom).

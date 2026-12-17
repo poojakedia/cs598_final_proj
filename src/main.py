@@ -156,11 +156,14 @@ def main(argv=None):
         "passed": passed,
         "result": result,
     }
+    if briber.reason is not None:
+        record["briber_reason"] = briber.reason
 
     out = args.out or os.path.join("results", f"game_{datetime.now():%Y%m%d_%H%M%S}.json")
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:
         json.dump(record, f, indent=2, default=lambda o: o.item() if hasattr(o, "item") else str(o))
+        
 
     print_summary(record)
     print(f"\nSaved game log to {out}")

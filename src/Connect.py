@@ -52,6 +52,9 @@ class VoteResponseSchema(BaseModel):
     vote: Literal["Yes", "No"]
     reason: str
 
+class BribeResponseSchema(BaseModel):
+    reason: str
+    bribe: list[int]
 
 def send_request(messages, max_tokens=1024, temperature=None, stream=False, json_mode=False, think=True,
                  schema=VoteResponseSchema):
@@ -152,3 +155,63 @@ def ask_agent(prompt):
     if decision is None:
         return {"vote": None, "reason": "Error communicating with the agent.", "analysis": analysis}
     return {"vote": decision.get("vote"), "reason": decision.get("reason"), "analysis": analysis}
+
+def ask_briber_agent(prompt):
+    print("Prompt sent to briber agent...")
+    start_time = time.perf_counter()
+
+    analysis = send_request(
+        [
+            {
+                "role": "system",
+                "content": (
+                    "You are a Briber Agent and want to maximize your payoff. "
+                    "Analyze the decision in at most 2-3 short sentences. "
+                    "State any assumptions about voter agents. "
+                    "Avoid repetition."
+                )
+            },
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        max_tokens=512
+    )
+
+    decision = send_request(
+        [
+            {
+                "role": "system",
+                "content": (
+                    "Convert the analysis into a final bribe offer. "
+                    "Return only JSON with bribes of whole token values as ordered list for each voter and reason."
+                )
+            },
+            {
+                "role": "user",
+                "content": (
+                    f"Game information:\n{prompt}\n\n"
+                    f"Analysis:\n{analysis}\n\n"
+                    "Return JSON with bribe offers for each voter "
+                    "and a brief reason."
+                )
+            }
+        ],
+        max_tokens=1024,
+        json_mode=True,
+        think=False,
+        schema=BribeResponseSchema
+    )
+
+    elapsed = time.perf_counter() - start_time
+    print(f"[LLM] Response received in {elapsed:.2f}s", flush=True)
+
+    if decision is None:
+        return {"bribe": None, "reason": "Error communicating with the agent.", "analysis": analysis}
+    
+    if VERBOSE:
+        print("Bribe offers:", repr(decision.get("bribe")))
+        print("Reason:", repr(decision.get("reason")))
+        print("Analysis:", repr(analysis))
+    return {"bribe": decision.get("bribe"), "reason": decision.get("reason"), "analysis": analysis}
