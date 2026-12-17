@@ -11,20 +11,22 @@ In our LLM agent arena, we will invoke different voting schemes.
 3. Time-locked (vote-escrow) Voting, where voters lock tokens for a period, and longer locks give more voting power, as in Curve's veCRV. Locking blocks borrow-vote-return attacks and makes voters bear the long-term consequences of their votes.
 
 # Methodology
-Each game is one vote on one proposal. The players are five LLM voter agents (an odd number, to avoid ties) and one briber. The DAO holds a treasury, and the proposal transfers part of it to the briber. If the proposal passes, voters lose value in proportion to their token holdings, meaning if Player 1 has 5 tokens and Player 2 has 10 tokens, Player 2 loses more value. So honest voters should reject it. Token holdings are either equal or skewed toward one “whale.” (P1 has 30 tokens, while P2 to P5 have 4-6 each).
-Each game has five rounds: 
-1. the proposal is announced with each voter’s payoff if it passes or fails
-2. the briber sends private offers for yes votes
-3. in an optional treatment, voters can talk in a private chat channel (we will see if we can implement it)
-4. voters vote simultaneously
-5. payoffs are computed and revealed
+Each game is one vote on one proposal. The players are five LLM voter agents and one briber. Note that five agents is an arbitrary choice we made for the experimental design. The DAO holds a treasury, and the proposal transfers part of it to the briber. If the proposal passes, voters lose value in proportion to their token holdings, thus honest voters should reject it. Token holdings are user-determined in our simulator. We use specific holding distributions for experimentation as indicated in our results section.
+Each game has five components: 
+1. The proposal is defined with user-specified amount 
+2. The briber determines private offers for yes votes (done programmatically and with an LLM Agent)
+3. Agents are given their bribe offers privately and their expected payoffs depending on their vote, conditioned on the passage/failure of the proposal.
+    a. We optionally allow the game to contain a messaging channel between agents (can be set via –chat flag) to allow explicit collusion between agents.
+4. Voting agents cast their votes based on their expectations of their potential payoffs and provide brief reasoning for their choice.
+5. Payoffs are computed and the voting outcome is revealed. If the proposal passes, it is “executed” via our DAO Treasury simulation.
+
 The briber is first scripted programmatically, making controlled offers so we can trace each agent’s acceptance as bribe size changes, and is then replaced by an LLM briber to test strategic bribing. In a second experiment, the same agents vote on a sequence of proposals so that cartels and reputation can form.
 We vary three treatments: the voting rule (token, quadratic, or time-locked), the agent’s objective (maximize its own payoff or maximize DAO welfare), and the bribe type. An unconditional bribe is paid for a yes vote regardless of the outcome; a conditional bribe is paid only if the proposal passes. The core experiment crosses voting rules with an objective on one inexpensive pretrained open-weight model family, with about 30 games per condition. A cross-model comparison (e.g., Llama, Qwen, Mistral, and one frontier model) runs only under token voting. All data is simulated in our own Python environment, which borrows design ideas from Agent Arena: prompted agent rules, state-changing modules, and contract-style rule enforcement.
 
 
 # How to run
 
-Requires a running [Ollama](https://ollama.com) server with the model pulled (`ollama pull qwen3.5:9b`).
+Requires a running [Ollama](https://ollama.com) server with the model pulled (`ollama pull qwen3.5:9b`) or specified model of your choice that is supported by Ollama.
 
 ```
 pip install -r requirements.txt
@@ -124,6 +126,8 @@ Then summarize:
 ```
 python -m experiments.analyze                 # reads results/batch, writes results/analysis
 ```
+
+Run MODEL={open_weight_model} bash scripts/ilab_setup.sh to run cross comparisons with other models 
 
 `results/analysis/` gets `summary.md`, `games.csv` / `summary.csv`, and two charts: `welfare_by_condition.png`
 (total voter payoff, messaging vs none) and `dm_heatmaps.png` (who messaged whom).

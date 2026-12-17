@@ -18,7 +18,7 @@ from src import Connect, benchmark
 
 PROPOSAL = 1000
 
-SCENARIOS = {
+NEWSCENARIOS = {
     "control": {
             "holdings": [300, 300, 300, 300, 300], "briber": "agentic", "no_deposit": True,
             "desc": "Equal holdings, equal bribes (200 each), no deposit",
@@ -92,8 +92,8 @@ def is_done(path):
 
 
 def build_argv(game, args):
-    if game["scenario"] in SCENARIOS:
-        s = SCENARIOS[game["scenario"]]
+    if game["scenario"] in NEWSCENARIOS:
+        s = NEWSCENARIOS[game["scenario"]]
         extra = ["--no-deposit"] if s["no_deposit"] else []
     else:
         s = {"holdings": HOLDINGS[game["holdings"]], "briber": game["briber"]}
